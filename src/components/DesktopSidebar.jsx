@@ -1,9 +1,8 @@
 import { Fragment } from "react";
-import { Disclosure, Transition } from "@headlessui/react";
-import { ChevronRightIcon, XMarkIcon } from "@heroicons/react/20/solid";
-import { Link } from "react-router-dom";
-import { navigation } from "../constant/Menu";
+import { Transition } from "@headlessui/react";
 import { NavLink } from "react-router-dom";
+import { HiXMark, HiChevronLeft } from "react-icons/hi2";
+import { navigation } from "../constant/Menu";
 
 function classNames(...classes) {
   return classes.filter(Boolean).join(" ");
@@ -13,117 +12,96 @@ export default function DesktopSidebar({
   desktopSidebarOpen,
   setDesktopSidebarOpen,
 }) {
-
   return (
     <Transition.Root show={desktopSidebarOpen} as={Fragment}>
       <Transition.Child
         as={Fragment}
-        enter="transition ease-in-out duration-500 transform"
-        enterFrom="translate-x-full"
-        enterTo="translate-x-0"
-        leave="transition ease-in-out duration-500 transform"
-        leaveFrom="translate-x-0"
-        leaveTo="translate-x-full"
+        enter="transition ease-in-out duration-300 transform"
+        enterFrom="translate-x-full opacity-0"
+        enterTo="translate-x-0 opacity-100"
+        leave="transition ease-in-out duration-300 transform"
+        leaveFrom="translate-x-0 opacity-100"
+        leaveTo="translate-x-full opacity-0"
       >
-        <div className="hidden lg:w-1/5 lg:flex lg:flex-col lg:bg-[#090580] lg:overflow-y-auto lg:px-6 lg:pb-4 lg:h-screen border-l-2 border-gray-600">
-          <div className="flex items-center justify-between">
-            <div className="flex h-16  items-center my-8">
-             <img src="/assets/images/new-img/logo.png" alt=""   className="w-[80%] h-[100px]" />
-            </div>
-            <div className="flex w-16 justify-center">
-              <button
-                type="button"
-                className="mr-14"
-                onClick={() => setDesktopSidebarOpen(!desktopSidebarOpen)}
-              >
-                <span className="sr-only">Close sidebar</span>
-                <XMarkIcon
-                  className="h-6 w-6 text-gray-100"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
+        <aside className="hidden lg:fixed lg:inset-y-0 lg:right-0 lg:z-30 lg:flex lg:w-64 lg:flex-col border-l border-white/10 bg-gradient-to-b from-[#3E4095] to-[#2a2c6e] shadow-xl">
+          <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
+            <NavLink to="/admin/dashboard/home" className="flex items-center gap-3">
+              <img
+                src="/assets/images/new-img/logo.png"
+                alt="نوراپارت"
+                className="size-10 rounded-full object-cover ring-2 ring-white/20"
+              />
+              <div>
+                <p className="font-YekanBakh-ExtraBold text-sm text-white">
+                  نوراپارت
+                </p>
+                <p className="text-[10px] text-white/50">پنل مدیریت</p>
+              </div>
+            </NavLink>
+            <button
+              type="button"
+              onClick={() => setDesktopSidebarOpen(false)}
+              className="flex size-8 items-center justify-center rounded-lg text-white/60 transition hover:bg-white/10 hover:text-white"
+              aria-label="بستن منو"
+            >
+              <HiXMark className="size-5" />
+            </button>
           </div>
-          <nav className="flex flex-1 flex-col">
-            <ul role="list" className="flex flex-1 flex-col gap-y-7">
-              <li>
-                <ul role="list" className="-mx-2 space-y-2">
-                {navigation.map((item) => (
-                                <li
-                                  key={item.name}
-                                  className="admin-link flex items-start py-2 cursor-pointer gap-3 text-white  w-full border-b-2 border-gray-400 hover:bg-white hover:text-black"
-                                >
-                                 
-                                  {!item.children ? (
-                                    <NavLink
-                                      to={item.href}
-                                     
-                                      className={classNames(
-                                        item.current
-                                          ? "bg-gray-50"
-                                          : "",
-                                        "block rounded-md  pr-2 pl-10 text-sm leading-6 font-semibold "
-                                      )}
-                                    >
-                                      {item.name}
-                                    </NavLink>
-                                  ) : (
-                                    <Disclosure as="div" dir="ltr" className="w-full">
-                                      {({ open }) => (
-                                        <>
-                                          <Disclosure.Button
-                                            className={classNames(
-                                              item.current
-                                                ? "bg-gray-50"
-                                                : "hover:bg-gray-50 hover:text-gray-700 w-full",
-                                              " w-full  rounded-t-md p-2 gap-x-3 text-sm leading-6 font-semibold text-gray-100 flex items-center justify-between"
-                                            )}
-                                          >
-                                            <ChevronRightIcon
-                                              className={classNames(
-                                                open
-                                                  ? "rotate-90 "
-                                                  : " rotate-180",
-                                                "h-5 w-5 shrink-0"
-                                              )}
-                                              aria-hidden="true"
-                                            />
-                                            {item.name}
-                                          </Disclosure.Button>
-                                          <Disclosure.Panel
-                                            as="ul"
-                                            className="mt-1 px-2"
-                                          >
-                                            {item.children.map((subItem) => (
-                                              <li key={subItem.name}>
-                                                <Disclosure.Button
-                                                  as={Link}
-                                                  to={subItem.href}
-                                                
-                                                  className={classNames(
-                                                    subItem.current
-                                                      ? "bg-gray-50"
-                                                      : "hover:bg-gray-50 hover:text-gray-700",
-                                                    "block rounded-md py-2 pr-2 pl-9 text-sm leading-6 text-gray-100"
-                                                  )}
-                                                >
-                                                  {subItem.name}
-                                                </Disclosure.Button>
-                                              </li>
-                                            ))}
-                                          </Disclosure.Panel>
-                                        </>
-                                      )}
-                                    </Disclosure>
-                                  )}
-                                </li>
-                              ))}
-                </ul>
-              </li>
-              <li></li>
+
+          <nav className="admin-sidebar-scroll flex-1 overflow-y-auto px-3 py-4">
+            <p className="mb-2 px-3 text-[10px] font-medium uppercase tracking-wider text-white/40">
+              منوی اصلی
+            </p>
+            <ul className="space-y-1">
+              {navigation.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <li key={item.name}>
+                    <NavLink
+                      to={item.href}
+                      className={({ isActive }) =>
+                        classNames(
+                          "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                          isActive
+                            ? "bg-white/15 text-yellow-400 shadow-sm"
+                            : "text-white/75 hover:bg-white/10 hover:text-white"
+                        )
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <span
+                            className={classNames(
+                              "flex size-8 shrink-0 items-center justify-center rounded-lg transition",
+                              isActive
+                                ? "bg-yellow-400/20 text-yellow-400"
+                                : "bg-white/10 text-white/70 group-hover:text-white"
+                            )}
+                          >
+                            <Icon className="size-4" />
+                          </span>
+                          <span className="flex-1">{item.name}</span>
+                          {isActive && (
+                            <HiChevronLeft className="size-3.5 text-yellow-400/70" />
+                          )}
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                );
+              })}
             </ul>
           </nav>
-        </div>
+
+          <div className="border-t border-white/10 p-4">
+            <NavLink
+              to="/"
+              className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
+            >
+              مشاهده فروشگاه
+            </NavLink>
+          </div>
+        </aside>
       </Transition.Child>
     </Transition.Root>
   );

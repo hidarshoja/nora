@@ -1,292 +1,494 @@
-import { useState } from 'react';
-import useGet from '../../hooks/useGet'
-import usePost from '../../hooks/usePost'
-import { useAtomValue } from 'jotai';
-import { userProfile } from '../../stores/store'
-import { printInvoice } from '../../utils/prints';
-import { getFormData } from '../../utils/form-data'
-import {handleToast} from '../../utils/message'
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogPanel,
+  DialogTitle,
+} from "@headlessui/react";
+import {
+  HiShoppingBag,
+  HiDocumentText,
+  HiPrinter,
+  HiXMark,
+  HiCheckCircle,
+  HiXCircle,
+  HiArrowPath,
+} from "react-icons/hi2";
+import { useAtomValue } from "jotai";
+import { userProfile } from "../../stores/store";
+import useGet from "../../hooks/useGet";
+import usePost from "../../hooks/usePost";
+import { printInvoice } from "../../utils/prints";
+import { getFormData } from "../../utils/form-data";
+import { handleToast } from "../../utils/message";
+
+const inputClass =
+  "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#3E4095] focus:ring-2 focus:ring-[#3E4095]/20";
+
+const TABS = [
+  { id: "ok", label: "پرداخت شده", icon: HiCheckCircle },
+  { id: "cancel", label: "لغو شده", icon: HiXCircle },
+  { id: "back", label: "مرجوع محصول", icon: HiArrowPath },
+];
+
+const PAID_STATUSES = ["پرداخت", "در حال پردازش", "ارسال شده", "ارسال شد"];
+
+function formatPrice(value) {
+  return `${new Intl.NumberFormat("fa-IR").format(Number(value) || 0)} تومان`;
+}
+
+function formatDate(value) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("fa-IR", {
+    day: "2-digit",
+    year: "numeric",
+    month: "short",
+  }).format(new Date(value));
+}
+
+function StatusBadge({ status }) {
+  const styles = {
+    پرداخت: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    "در حال پردازش": "bg-blue-50 text-blue-700 ring-blue-600/20",
+    "ارسال شده": "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    "ارسال شد": "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    "مرجوع شده": "bg-yellow-400/15 text-yellow-700 ring-yellow-500/30",
+    لغو: "bg-red-50 text-red-700 ring-red-600/20",
+  };
+
+  return (
+    <span
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${
+        styles[status] ?? "bg-slate-100 text-slate-600 ring-slate-200"
+      }`}
+    >
+      {status || "نامشخص"}
+    </span>
+  );
+}
+
+function canRequestReturn(status) {
+  if (!status || status === "ارسال شده") return false;
+  return status === "ارسال شد";
+}
+
+function filterOrders(orders, tab) {
+  if (!Array.isArray(orders)) return [];
+
+  switch (tab) {
+    case "ok":
+      return orders.filter((order) =>
+        PAID_STATUSES.includes(order.address?.statuse)
+      );
+    case "cancel":
+      return orders.filter((order) => order.address?.statuse === "لغو");
+    case "back":
+      return orders.filter((order) => order.address?.statuse === "مرجوع شده");
+    default:
+      return [];
+  }
+}
+
+function PageSkeleton() {
+  return (
+    <div className="animate-pulse space-y-6">
+      <div className="h-24 rounded-2xl bg-slate-200" />
+      <div className="h-12 rounded-2xl bg-slate-200" />
+      <div className="h-64 rounded-2xl bg-slate-200" />
+    </div>
+  );
+}
+
+function EmptyState({ message }) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 py-12 text-center">
+      <HiShoppingBag className="size-10 text-slate-300" />
+      <p className="mt-3 text-sm text-slate-500">{message}</p>
+    </div>
+  );
+}
+
+function OrderCard({ order, onInvoice, onCancel, onReturn }) {
+  const showTracking = order.address?.statuse !== "لغو";
+
+  return (
+    <div className="rounded-xl border border-slate-100 p-4 transition hover:border-[#3E4095]/20 hover:shadow-sm sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-[#3E4095]/10 text-[#3E4095]">
+            <HiShoppingBag className="size-5" />
+          </div>
+          <div>
+            <p className="font-YekanBakh-Bold text-sm text-slate-800">
+              سفارش #{order.address?.id}
+            </p>
+            <p className="text-xs text-slate-400">
+              {formatDate(order.address?.createdAt)}
+            </p>
+          </div>
+        </div>
+        <StatusBadge status={order.address?.statuse} />
+      </div>
+
+      <div
+        className={`mt-4 grid gap-3 ${showTracking ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+      >
+        <div className="rounded-lg bg-slate-50 px-3 py-2">
+          <p className="text-xs text-slate-400">جمع سبد خرید</p>
+          <p className="mt-0.5 text-sm font-medium text-slate-700">
+            {formatPrice(order.total_price)}
+          </p>
+        </div>
+        {showTracking && (
+          <div className="rounded-lg bg-slate-50 px-3 py-2">
+            <p className="text-xs text-slate-400">کد رهگیری</p>
+            <p className="mt-0.5 text-sm font-medium text-slate-700">
+              {order.address?.ref_code || "در حال آماده‌سازی"}
+            </p>
+          </div>
+        )}
+        <div className="rounded-lg bg-slate-50 px-3 py-2">
+          <p className="text-xs text-slate-400">تعداد محصول</p>
+          <p className="mt-0.5 text-sm font-medium text-slate-700">
+            {new Intl.NumberFormat("fa-IR").format(order.orders?.length ?? 0)}{" "}
+            عدد
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {/* {canRequestReturn(order.address?.statuse) && onReturn && (
+          <button
+            type="button"
+            onClick={() => onReturn(order)}
+            className="rounded-xl bg-yellow-400 px-4 py-2 text-sm font-medium text-slate-800 transition hover:bg-yellow-500"
+          >
+            درخواست مرجوعی
+          </button>
+        )} */}
+
+        {order.address?.statuse === "پرداخت" && onCancel && (
+          <button
+            type="button"
+            onClick={() => onCancel(order)}
+            className="rounded-xl bg-red-50 px-4 py-2 text-sm font-medium text-red-600 ring-1 ring-red-200 transition hover:bg-red-100"
+          >
+            درخواست لغو
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => onInvoice(order)}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:border-[#3E4095]/30 hover:text-[#3E4095]"
+        >
+          <HiDocumentText className="size-4" />
+          مشاهده فاکتور
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function OrderUser() {
-  const user = useAtomValue(userProfile)
-  const { data, isLoading } = useGet(['show-order'], `/order/${user?.id}/پرداخت`)
-  const { mutateAsync, isPending } = usePost(`/order/cancel`, ['show-order'])
+  const user = useAtomValue(userProfile);
+  const { data, isLoading } = useGet(
+    ["show-order"],
+    `/order/${user?.id}/پرداخت`
+  );
+  const { mutateAsync, isPending } = usePost(`/order/cancel`, ["show-order"]);
 
-
-  const [activeTab, setActiveTab] = useState('ok');
+  const [activeTab, setActiveTab] = useState("ok");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isModalOpenRequest, setIsModalOpenRequest] = useState(false);
   const [invoiceData, setInvoiceData] = useState(null);
 
-  const handleRequest = async (e) => {
-    e.preventDefault()
+  const orders = useMemo(() => data?.data ?? [], [data]);
+  const filteredOrders = useMemo(
+    () => filterOrders(orders, activeTab),
+    [orders, activeTab]
+  );
 
-    if (getFormData(e.target).reason === '' || getFormData(e.target).cart_number === '') {
-      handleToast('error','لطفا موارد گفته شده را تکمیل کنید') 
-      return
+  const handleRequest = async (e) => {
+    e.preventDefault();
+
+    if (
+      getFormData(e.target).reason === "" ||
+      getFormData(e.target).cart_number === ""
+    ) {
+      handleToast("error", "لطفا موارد گفته شده را تکمیل کنید");
+      return;
     }
+
     const body = {
       user_id: user?.id,
       address_id: invoiceData.address_id,
       ...getFormData(e.target),
-      status: invoiceData?.address.statuse === 'ارسال شد' ? "مرجوع شده" : "لغو"
-    }
-    
-    try {
-      await mutateAsync(body)
-      handleToast('success', 'درخواست شما با موفقیت ثبت گردید')
-      setIsModalOpenRequest(true)
-    } catch (error) {
-      console.log(error)
-    }
-  }
+      status:
+        invoiceData?.address.statuse === "ارسال شد"
+          ? "مرجوع شده"
+          : "لغو",
+    };
 
-  if (isLoading) {
-    return <div>Loading ...</div>
-  }
+    try {
+      await mutateAsync(body);
+      handleToast("success", "درخواست شما با موفقیت ثبت گردید");
+      setIsModalOpenRequest(false);
+      setInvoiceData(null);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const openInvoice = (order) => {
+    setInvoiceData(order);
+    setIsModalOpen(true);
+  };
+
+  const openRequest = (order) => {
+    setInvoiceData(order);
+    setIsModalOpenRequest(true);
+  };
+
+  const closeInvoiceModal = () => {
+    setIsModalOpen(false);
+    setInvoiceData(null);
+  };
+
+  const closeRequestModal = () => {
+    setIsModalOpenRequest(false);
+    setInvoiceData(null);
+  };
+
+  if (isLoading) return <PageSkeleton />;
 
   return (
-    <div className='px-1 md:px-3'>
-      <div className="p-3 bg-stone-200 rounded-xl my-4">
-        <h1 className="text-sm font-YekanBakh-Bold">سفارش ها</h1>
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-slate-100 bg-white px-5 py-6 shadow-sm sm:px-6">
+        <span className="inline-flex items-center rounded-full bg-[#3E4095]/10 px-3 py-1 text-xs font-medium text-[#3E4095]">
+          سفارشات
+        </span>
+        <h1 className="mt-2 font-YekanBakh-ExtraBlack text-xl text-slate-800 sm:text-2xl">
+          تاریخچه سفارش‌های شما
+        </h1>
+        <p className="mt-1 text-sm text-slate-500">
+          مشاهده و مدیریت سفارش‌های پرداخت‌شده، لغو‌شده و مرجوعی
+        </p>
+        <div className="mt-3 h-1 w-12 rounded-full bg-yellow-400" />
       </div>
-      <section className="my-16">
-        <div className="container mx-auto max-w-screen-xl">
-          <div className="flex gap-4">
-            <div className="w-full">
-              <div className="bg-white rounded-3xl p-4">
 
-
-                <div className="leading-8 mb-12">
-                  <div className="mb-4">
-                    <div className="flex flex-col sm:flex-row gap-4 justify-start">
-                      <button
-                        className={`px-10 py-1 border-2 rounded-xl text-black ${activeTab == 'ok' ? 'bg-green-600' : ''}`}
-                        onClick={() => setActiveTab('ok')}
-                      >
-                        پرداخت شده
-                      </button>
-                      <button
-                        className={`px-8 py-1 border-2 rounded-xl text-black ${activeTab == 'cancel' ? 'bg-red-600' : ''}`}
-                        onClick={() => setActiveTab('cancel')}
-                      >
-                        لغو شده
-                      </button>
-                      <button
-                        className={`px-8 py-1 border-2 rounded-xl text-black ${activeTab == 'back' ? 'bg-yellow-600' : ''}`}
-                        onClick={() => setActiveTab('back')}
-                      >
-                        مرجوع محصول
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className={`tab-content rounded-lg ${activeTab === 'ok' ? '' : 'hidden'}`}>
-                    {data?.data.length > 0 && data?.data?.filter(order => order.address.statuse === 'پرداخت' || order.address.statuse === 'ارسال شد' || order.address.statuse === 'در حال پردازش').map((order, index) => (
-                      <div key={index} className="p-6 border rounded-2xl relative my-3">
-                        <div className={`bg-green-500 rounded-tl-2xl text-xs text-white py-3 px-6 rounded-br-2xl absolute top-0 left-0`}>
-                          {order.address.statuse}
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 my-6">
-                          <div>
-                            <span>تاریخ:</span>
-                            <span className="mr-1 text-stone-500">{new Intl.DateTimeFormat('fa-IR', { day: '2-digit', year: 'numeric', month: 'short' }).format(new Date(order.address.createdAt))}</span>
-                          </div>
-                          <div>
-                            <span>کد سفارش:</span>
-                            <span className="mr-1 text-stone-500">{order.address.id}</span>
-                          </div>
-                          <div>
-                            <span>جمع سبد خرید:</span>
-                            <span className="mr-1 text-stone-500">{new Intl.NumberFormat('fa-Ir').format(order.total_price)} تومان</span>
-                          </div>
-                          <div>
-                            <span>کد رهگیری:</span>
-                            <span className="mr-1 text-stone-500">{order.address.ref_code || 'در حال آماده سازی'}</span>
-                          </div>
-                        </div>
-                        <div className="flex flex-col sm:flex-row justify-between items-center">
-                          <div className="flex mb-6">
-                            <div>
-                              {order.address.statuse === 'ارسال شد' && (
-                                <button
-                                  onClick={() => {
-                                    setInvoiceData(order);
-                                    setIsModalOpenRequest(true);
-                                  }}
-                                  className="px-8 py-2 bg-orange-500 rounded-xl text-white">درخواست مرجوعی</button>
-                              )}
-
-                              {order.address.statuse === 'پرداخت' && (
-                                <button
-                                  onClick={() => {
-                                    setInvoiceData(order);
-                                    setIsModalOpenRequest(true);
-                                  }}
-                                  className="px-8 py-2 bg-red-500 rounded-xl text-white">درخواست لغو</button>
-                              )}
-
-                            </div>
-                          </div>
-                          <div>
-                            <button
-                              onClick={() => {
-                                setInvoiceData(order);
-                                setIsModalOpen(true);
-                              }}
-                              className="px-8 py-2 bg-stone-800 rounded-xl text-white">مشاهده فاکتور</button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className={`tab-content rounded-lg ${activeTab === 'cancel' ? '' : 'hidden'}`}>
-                    {data?.data.length > 0 ? data?.data?.filter(order => order.address.statuse === 'لغو').map((order, index) => (
-                      <div key={index} className="p-6 border rounded-2xl relative my-3">
-                        <div className={`bg-red-500 rounded-tl-2xl text-xs text-white py-3 px-6 rounded-br-2xl absolute top-0 left-0`}>
-                          {order.address.statuse}
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 my-6">
-                          <div>
-                            <span>تاریخ:</span>
-                            <span className="mr-1 text-stone-500">{new Intl.DateTimeFormat('fa-IR', { day: '2-digit', year: 'numeric', month: 'short' }).format(new Date(order.address.createdAt))}</span>
-                          </div>
-                          <div>
-                            <span>کد سفارش:</span>
-                            <span className="mr-1 text-stone-500">{order.address.id}</span>
-                          </div>
-                          <div>
-                            <span>جمع سبد خرید:</span>
-                            <span className="mr-1 text-stone-500">{new Intl.NumberFormat('fa-Ir').format(order.total_price)} تومان</span>
-                          </div>
-
-                        </div>
-                        <div className="flex flex-col sm:flex-row justify-end items-center">
-
-                          <div>
-                            <button
-                              onClick={() => {
-                                setInvoiceData(order);
-                                setIsModalOpen(true);
-                              }}
-                              className="px-8 py-2 bg-stone-800 rounded-xl text-white">مشاهده فاکتور</button>
-                          </div>
-                        </div>
-                      </div>
-                    )) : (
-                      <p className='flex items-center justify-center my-5 font-bold'>سفارشی یافت نشد</p>
-                    )}
-                  </div>
-
-                  <div className={`tab-content rounded-lg ${activeTab === 'back' ? '' : 'hidden'}`}>
-                    {data?.data.length > 0 ? data?.data?.filter(order => order.address.statuse === 'مرجوع شده').map((order, index) => (
-                      <div key={index} className="p-6 border rounded-2xl relative my-3">
-                        <div className={`bg-yellow-600 rounded-tl-2xl text-xs text-white py-3 px-6 rounded-br-2xl absolute top-0 left-0`}>
-                          {order.address.statuse}
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 my-6">
-                          <div>
-                            <span>تاریخ:</span>
-                            <span className="mr-1 text-stone-500">{new Intl.DateTimeFormat('fa-IR', { day: '2-digit', year: 'numeric', month: 'short' }).format(new Date(order.address.createdAt))}</span>
-                          </div>
-                          <div>
-                            <span>کد سفارش:</span>
-                            <span className="mr-1 text-stone-500">{order.address.id}</span>
-                          </div>
-                          <div>
-                            <span>جمع سبد خرید:</span>
-                            <span className="mr-1 text-stone-500">{new Intl.NumberFormat('fa-Ir').format(order.total_price)} تومان</span>
-                          </div>
-
-                        </div>
-                        <div className="flex flex-col sm:flex-row justify-end items-center">
-
-                          <div>
-                            <button
-                              onClick={() => {
-                                setInvoiceData(order);
-                                setIsModalOpen(true);
-                              }}
-                              className="px-8 py-2 bg-stone-800 rounded-xl text-white">مشاهده فاکتور</button>
-                          </div>
-                        </div>
-                      </div>
-                    )) : (
-                      <p className='flex items-center justify-center my-5 font-bold'>سفارشی یافت نشد</p>
-                    )}
-                  </div>
-
-                </div>
-              </div>
-            </div>
-          </div>
+      <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-6">
+        <div className="mb-6 flex flex-wrap gap-2">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${
+                  isActive
+                    ? "bg-[#3E4095] text-white shadow-sm"
+                    : "border border-slate-200 bg-white text-slate-600 hover:border-[#3E4095]/30 hover:text-[#3E4095]"
+                }`}
+              >
+                <Icon className="size-4" />
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
-      </section>
-      {isModalOpen && invoiceData && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex justify-center items-center z-50">
-          <div className="bg-white  rounded-lg p-8 w-96">
-            <h2 className="text-sm lg:text-xl font-bold mb-4">فاکتور</h2>
-            <p><strong>کد سفارش:</strong> {invoiceData.address_id}</p>
-            <p><strong>تاریخ:</strong> {new Intl.DateTimeFormat('fa-IR').format(new Date(invoiceData.createdAt))}</p>
-            <p><strong>جمع سبد خرید:</strong> {new Intl.NumberFormat('fa-IR').format(invoiceData.total_price)} تومان</p>
-            <h3 className="mt-4">محصولات:</h3>
-            <ul >
-              {invoiceData.orders.map((product, index) => (
-                <li key={index} className="flex items-center justify-between w-full">
-                  <span>{product.product.name}</span>
-                  <span>{new Intl.NumberFormat('fa-IR').format(product.product.price_with_off || product.product.price)} تومان</span>
 
-                </li>
-              ))}
-            </ul>
-            <div className="flex justify-end gap-4 mt-4">
-              <button className="px-6 py-2 bg-gray-500 text-white rounded-lg" onClick={() => {
-                setIsModalOpen(false);
-                setInvoiceData(null);
-              }}>
+        {filteredOrders.length > 0 ? (
+          <div className="space-y-4">
+            {filteredOrders.map((order, index) => (
+              <OrderCard
+                key={order.address?.id ?? index}
+                order={order}
+                onInvoice={openInvoice}
+                onCancel={activeTab === "ok" ? openRequest : undefined}
+                onReturn={activeTab === "ok" ? openRequest : undefined}
+              />
+            ))}
+          </div>
+        ) : (
+          <EmptyState message="سفارشی در این دسته یافت نشد" />
+        )}
+      </div>
+
+      <Dialog open={isModalOpen} onClose={closeInvoiceModal} className="relative z-50">
+        <DialogBackdrop className="fixed inset-0 bg-slate-900/50" />
+        <div className="fixed inset-0 flex items-center justify-center p-4">
+          <DialogPanel className="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-4">
+              <DialogTitle className="font-YekanBakh-ExtraBold text-lg text-slate-800">
+                فاکتور سفارش
+              </DialogTitle>
+              <button
+                type="button"
+                onClick={closeInvoiceModal}
+                className="flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                aria-label="بستن"
+              >
+                <HiXMark className="size-5" />
+              </button>
+            </div>
+
+            {invoiceData && (
+              <div className="mt-4 space-y-3 text-sm">
+                <div className="flex justify-between rounded-lg bg-slate-50 px-3 py-2">
+                  <span className="text-slate-500">کد سفارش</span>
+                  <span className="font-medium text-slate-800">
+                    {invoiceData.address_id}
+                  </span>
+                </div>
+                <div className="flex justify-between rounded-lg bg-slate-50 px-3 py-2">
+                  <span className="text-slate-500">تاریخ</span>
+                  <span className="font-medium text-slate-800">
+                    {formatDate(invoiceData.createdAt)}
+                  </span>
+                </div>
+                <div className="flex justify-between rounded-lg bg-slate-50 px-3 py-2">
+                  <span className="text-slate-500">جمع سبد</span>
+                  <span className="font-medium text-[#3E4095]">
+                    {formatPrice(invoiceData.total_price)}
+                  </span>
+                </div>
+
+                <p className="pt-2 font-YekanBakh-Bold text-slate-700">
+                  محصولات
+                </p>
+                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
+                  {invoiceData.orders?.map((product, index) => (
+                    <li
+                      key={index}
+                      className="flex items-center justify-between px-3 py-2.5"
+                    >
+                      <span className="text-slate-700">
+                        {product.product?.name}
+                      </span>
+                      <span className="text-sm text-slate-500">
+                        {formatPrice(
+                          product.product?.price_with_off ||
+                            product.product?.price
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={closeInvoiceModal}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+              >
                 بستن
               </button>
-              <button className="px-6 py-2 bg-blue-500 text-white rounded-lg" onClick={() => printInvoice(invoiceData)}>
+              <button
+                type="button"
+                onClick={() => printInvoice(invoiceData)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#3E4095] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#2a2c6e]"
+              >
+                <HiPrinter className="size-4" />
                 پرینت
               </button>
             </div>
-          </div>
+          </DialogPanel>
         </div>
-      )}
+      </Dialog>
 
-      {isModalOpenRequest && invoiceData && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex justify-center items-center z-50">
-          <form onSubmit={handleRequest} className="bg-white  rounded-lg p-8 w-96">
-            <h2 className="text-sm lg:text-xl font-bold mb-4">دلیل درخواست خود را بنویسد</h2>
-
-            <textarea name="reason" id="" className='border border-gray-400 w-full h-20 pr-3' />
-
-            <div className='flex gap-2 flex-col'>
-              <label htmlFor="">شماره کارت</label>
-              <input type='number' name='cart_number' className='border border-gray-400 h-10 pr-3'/>
-            </div>
-
-      
-        <p className='text-red-500 text-sm'>جهت مرجوع کردن کالا <Link to={'/return'} className='text-blue-500 underline'>شرایط</Link> مرجوع را با دقت مطالعه کنید</p>
-     
-
-
-            <div className="flex justify-end gap-4 mt-4">
-              <button className="px-6 py-2 bg-gray-500 text-white rounded-lg" onClick={() => {
-                setIsModalOpenRequest(false);
-                setInvoiceData(null);
-              }}>
-                بستن
-              </button>
-              <button className="px-6 py-2 bg-blue-500 text-white rounded-lg" >
-                ارسال
+      <Dialog
+        open={isModalOpenRequest}
+        onClose={closeRequestModal}
+        className="relative z-50"
+      >
+        <DialogBackdrop className="fixed inset-0 bg-slate-900/50" />
+        <div className="fixed inset-0 flex items-center justify-center p-4">
+          <DialogPanel className="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-4">
+              <DialogTitle className="font-YekanBakh-ExtraBold text-lg text-slate-800">
+                ثبت درخواست
+              </DialogTitle>
+              <button
+                type="button"
+                onClick={closeRequestModal}
+                className="flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                aria-label="بستن"
+              >
+                <HiXMark className="size-5" />
               </button>
             </div>
-          </form>
-        </div>
-      )}
 
+            <form onSubmit={handleRequest} className="mt-4 space-y-4">
+              <div>
+                <label
+                  htmlFor="reason"
+                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  دلیل درخواست
+                </label>
+                <textarea
+                  id="reason"
+                  name="reason"
+                  rows={4}
+                  className={inputClass}
+                  placeholder="دلیل درخواست خود را بنویسید..."
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="cart_number"
+                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  شماره کارت
+                </label>
+                <input
+                  id="cart_number"
+                  type="text"
+                  name="cart_number"
+                  inputMode="numeric"
+                  className={inputClass}
+                  placeholder="شماره کارت برای بازگشت وجه"
+                />
+              </div>
+
+              <p className="text-sm text-slate-500">
+                جهت مرجوع کردن کالا{" "}
+                <Link
+                  to="/return"
+                  className="font-medium text-[#3E4095] underline-offset-2 hover:underline"
+                >
+                  شرایط مرجوع
+                </Link>{" "}
+                را با دقت مطالعه کنید.
+              </p>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={closeRequestModal}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+                >
+                  انصراف
+                </button>
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="rounded-xl bg-[#3E4095] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#2a2c6e] disabled:opacity-60"
+                >
+                  {isPending ? "در حال ارسال..." : "ارسال درخواست"}
+                </button>
+              </div>
+            </form>
+          </DialogPanel>
+        </div>
+      </Dialog>
     </div>
   );
 }

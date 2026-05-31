@@ -47,19 +47,28 @@ export default function Home() {
       <BestSellingProducts />
       <section className="my-14 px-4">
         <div className="container mx-auto max-w-screen-xl">
-          <img className="rounded-2xl" src="assets/images/pic.jpg" alt="" />
+          <img className="rounded-2xl" src="assets/images/pic1.png" alt="" />
         </div>
       </section>
       <NewProducts />
       <section className="my-14 px-4">
         <div className="container mx-auto max-w-screen-xl">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <img className="rounded-3xl" src="assets/images/11.png" alt="" />
+            <div className="aspect-[16/9] w-full">
+              <img
+                className="rounded-3xl object-cover w-full h-1/2 aspect-[16/9]"
+                src="assets/images/11.png"
+                alt=""
+              />
             </div>
-            <div>
-              <img className="rounded-3xl" src="assets/images/12.png" alt="" />
+            <div className="aspect-[16/9] w-full">
+              <img
+                className="rounded-3xl object-cover w-full h-1/2 aspect-[16/9]"
+                src="assets/images/12.png"
+                alt=""
+              />
             </div>
+     
           </div>
         </div>
       </section>

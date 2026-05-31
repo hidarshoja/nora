@@ -1,226 +1,305 @@
-import React, { Fragment } from 'react'
-import { Link } from 'react-router-dom'
-import { carManufacturers } from '../constant/cars-data'
+import { Link } from "react-router-dom";
+import {
+  HiOutlineShoppingBag,
+  HiAdjustmentsHorizontal,
+  HiChevronDown,
+} from "react-icons/hi2";
+import { carManufacturers } from "../constant/cars-data";
 
-export default function DesktopShop({ data, categories, filters, setFilters, addToCart }) {
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
+
+const SORT_OPTIONS = [
+  { value: "cheap", label: "ارزان‌ترین" },
+  { value: "expensive", label: "گران‌ترین" },
+  { value: "popular", label: "پرفروش‌ترین" },
+];
+
+function formatPrice(value) {
+  return `${new Intl.NumberFormat("fa-IR").format(value)} تومان`;
+}
+
+function FilterChip({ active, onClick, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full px-3.5 py-2 text-xs font-medium transition active:scale-95 ${
+        active
+          ? "bg-[#3E4095] text-white shadow-md shadow-[#3E4095]/25"
+          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function FilterSection({ title, defaultOpen = false, children }) {
+  return (
+    <details defaultOpen={defaultOpen} className="group border-b border-slate-100 last:border-0">
+      <summary className="flex cursor-pointer list-none items-center justify-between py-4 [&::-webkit-details-marker]:hidden">
+        <span className="font-YekanBakh-ExtraBold text-sm text-slate-800">{title}</span>
+        <HiChevronDown className="size-4 text-slate-400 transition-transform duration-200 group-open:rotate-180" />
+      </summary>
+      <div className="pb-4">{children}</div>
+    </details>
+  );
+}
+
+function ShopSidebar({ categories, filters, setFilters }) {
+  return (
+    <aside className="col-span-12 hidden lg:col-span-3 lg:block">
+      <div className="sticky top-24 self-start overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+        <div className="flex items-center gap-2.5 bg-gradient-to-l from-[#3E4095] to-[#2d2f6e] px-5 py-4">
+          <HiAdjustmentsHorizontal className="size-5 text-yellow-400" />
+          <h2 className="font-YekanBakh-ExtraBold text-base text-white">فیلتر محصولات</h2>
+        </div>
+
+        <div className="max-h-[calc(100vh-10rem)] overflow-y-auto overscroll-contain px-5">
+          <FilterSection title="مرتب‌سازی" defaultOpen>
+            <div className="flex flex-wrap gap-2">
+              {SORT_OPTIONS.map(({ value, label }) => (
+                <FilterChip
+                  key={value}
+                  active={filters.price === value}
+                  onClick={() =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      price: prev.price === value ? "" : value,
+                    }))
+                  }
+                >
+                  {label}
+                </FilterChip>
+              ))}
+            </div>
+          </FilterSection>
+
+          <FilterSection title="دسته‌بندی">
+            <div className="flex flex-wrap gap-2">
+              <FilterChip
+                active={filters.category === 0}
+                onClick={() => setFilters((prev) => ({ ...prev, category: 0 }))}
+              >
+                همه
+              </FilterChip>
+              {categories?.data?.map((category) => (
+                <FilterChip
+                  key={category.id}
+                  active={filters.category === category.id}
+                  onClick={() =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      category: prev.category === category.id ? 0 : category.id,
+                    }))
+                  }
+                >
+                  {category.name}
+                </FilterChip>
+              ))}
+            </div>
+          </FilterSection>
+
+          <FilterSection title="برند خودرو">
+            <div className="flex flex-wrap gap-2">
+              <FilterChip
+                active={filters.brand === ""}
+                onClick={() => setFilters((prev) => ({ ...prev, brand: "" }))}
+              >
+                همه برندها
+              </FilterChip>
+              {carManufacturers.map((brand) => (
+                <FilterChip
+                  key={brand}
+                  active={filters.brand === brand}
+                  onClick={() =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      brand: prev.brand === brand ? "" : brand,
+                    }))
+                  }
+                >
+                  {brand}
+                </FilterChip>
+              ))}
+            </div>
+          </FilterSection>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+function ProductCard({ product, addToCart }) {
+  const imageSrc = product.images?.[0]?.image_url
+    ? `${API_BASE}${product.images[0].image_url}`
+    : null;
+  const inStock = product.amount > 0;
+  const hasDiscount = Boolean(product.price_with_off);
 
   return (
-    <div className="grid grid-cols-12 gap-4">
-      <div className="col-span-12 lg:col-span-3 order-2 hidden lg:block lg:order-1">
-        <div
-          className="rounded-3xl mb-4 p-4"
-          style={{ backgroundColor: "gainsboro" }}
-        >
-          <h3 className="font-YekanBakh-ExtraBold text-base">
-            فیلتر بر اساس قیمت:
-          </h3>
-          <div className="flex flex-col gap-2 mt-4">
-            <div className="flex items-center gap-1  w-full justify-between">
-              <label htmlFor="cheap">ارزان‌ترین</label>
-              <input
-                type="radio"
-                id="cheap"
-                name="price"
-                value="cheap"
-                className="radio radio-warning"
-                checked={filters.price === "cheap"}
-                onChange={(e) => setFilters(prev => ({ ...prev, price: e.target.value }))}
-              />
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-[#3E4095]/20 hover:shadow-xl hover:shadow-[#3E4095]/10">
+      <Link
+        to={`/shop/${product.slug}`}
+        className="relative flex flex-1 flex-col p-5 outline-none"
+      >
+        {product.categories?.name && (
+          <span className="absolute right-4 top-4 z-10 rounded-full bg-[#3E4095]/10 px-2.5 py-1 text-[11px] font-medium text-[#3E4095]">
+            {product.categories.name}
+          </span>
+        )}
+
+        <div className="mb-4 flex h-44 items-center justify-center overflow-hidden rounded-xl bg-slate-50 p-3">
+          {imageSrc ? (
+            <img
+              src={imageSrc}
+              alt={product.name}
+              className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex size-20 items-center justify-center rounded-full bg-gradient-to-br from-[#3E4095] to-[#2d2f6e] text-xl font-bold text-white">
+              {product.name?.charAt(0) ?? "?"}
             </div>
-            <div className="flex items-center gap-1  w-full justify-between">
-              <label htmlFor="expensive">گران‌ترین</label>
-              <input
-                type="radio"
-                id="expensive"
-                name="price"
-                value="expensive"
-                className="radio radio-warning"
-                checked={filters.price === "expensive"}
-                onChange={(e) => setFilters(prev => ({ ...prev, price: e.target.value }))}
-              />
-            </div>
-
-            <div className="flex items-center gap-1  w-full justify-between">
-              <label htmlFor="popular">پرفروش‌ترین</label>
-              <input
-                type="radio"
-                id="popular"
-                name="price"
-                value="popular"
-                className="radio radio-warning"
-                checked={filters.price === "popular"}
-                onChange={(e) => setFilters(prev => ({ ...prev, price: e.target.value }))}
-              />
-            </div>
-            {/* <div className="flex items-center gap-1  w-full justify-between">
-              <label htmlFor="popular2">محبوب ترین</label>
-              <input
-                type="radio"
-                id="popular2"
-                name="price"
-                value="popular"
-                className="radio radio-warning"
-              />
-            </div> */}
-            {filters.price.length > 0 && (
-              <button
-                className='text-blue-600 text-[14px] text-left py-3'
-                onClick={() => setFilters(prev => ({ ...prev, price: "" }))
-                }>
-                پاک کردن فیلتر
-              </button>
-            )}
-
-          </div>
-        </div>
-
-        <div
-          className="rounded-3xl mb-4 p-4"
-          style={{ backgroundColor: "gainsboro" }}
-        >
-          <h3 className="font-YekanBakh-ExtraBold text-base">
-            دسته‌بندی‌ها:
-          </h3>
-          <ul className="space-y-2">
-            {categories?.data && categories?.data?.map((category, index) => (
-              <li key={index}>
-                <button
-                  className={`${filters.category === category.id
-                    ? "text-blue-500 font-bold"
-                    : "text-gray-900"
-                    } hover:text-blue-500`}
-                  onClick={(e) => setFilters(prev => ({ ...prev, category: category.id }))}
-                >
-
-
-                  {category.name}
-                </button>
-              </li>
-            ))}
-
-          </ul>
-          {filters.category > 0 && (
-            <button
-              className='text-blue-600 w-full text-[14px] text-left py-3'
-              onClick={() => setFilters(prev => ({ ...prev, category: 0 }))
-              }>
-              پاک کردن فیلتر
-            </button>
           )}
         </div>
 
-        <div
-          className="rounded-3xl mb-4 p-4"
-          style={{ backgroundColor: "gainsboro" }}
-        >
-          <h3 className="font-YekanBakh-ExtraBold text-base">برندها:</h3>
-          <div className="flex flex-col gap-2 mt-4">
-            <div className="flex flex-col  gap-1  w-full justify-between">
-              {carManufacturers && carManufacturers.map((brand, index) => (
-                <div className='flex justify-between items-center' key={index}>
-                  <label htmlFor="saipa">{brand}</label>
-                  <input
-                    type="radio"
-                    id="saipa"
-                    name="brand"
-                    value="saipa"
-                    className="radio radio-warning"
-                    checked={filters.brand === brand}
-                    onChange={(e) => setFilters(prev => ({ ...prev, brand }))}
-                  />
+        <h3 className="font-YekanBakh-ExtraBold line-clamp-2 min-h-[3rem] text-base text-slate-800 transition-colors group-hover:text-[#3E4095]">
+          {product.name}
+        </h3>
 
-                </div>
+        {product.brand && (
+          <p className="mt-1 text-xs text-slate-400">{product.brand}</p>
+        )}
 
-              ))}
-              {filters.brand.length > 0 && (
-                <button
-                  className='text-blue-600 w-full text-[14px] text-left py-3'
-                  onClick={() => setFilters(prev => ({ ...prev, brand: '' }))
-                  }>
-                  پاک کردن فیلتر
-                </button>
-              )}
+        <div className="mt-3">
+          {hasDiscount ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-bold text-yellow-600">
+                {formatPrice(product.price_with_off)}
+              </span>
+              <span className="text-xs text-slate-400 line-through">
+                {formatPrice(product.price)}
+              </span>
             </div>
-
-          </div>
+          ) : (
+            <span className="text-sm font-bold text-slate-700">
+              {formatPrice(product.price)}
+            </span>
+          )}
         </div>
+      </Link>
+
+      <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-5 py-3">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+            inStock ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-500"
+          }`}
+        >
+          <span
+            className={`size-1.5 rounded-full ${inStock ? "bg-emerald-500" : "bg-red-500"}`}
+          />
+          {inStock ? "موجود" : "ناموجود"}
+        </span>
+
+        {inStock ? (
+          <button
+            type="button"
+            onClick={() => addToCart(product)}
+            aria-label={`افزودن ${product.name} به سبد خرید`}
+            className="flex size-9 items-center justify-center rounded-full bg-yellow-400 text-[#3E4095] shadow-sm transition hover:bg-yellow-300 active:scale-95"
+          >
+            <HiOutlineShoppingBag className="size-4" />
+          </button>
+        ) : (
+          <span className="text-xs font-medium text-slate-400">—</span>
+        )}
       </div>
+    </article>
+  );
+}
 
-      {/* Products */}
-      <div className="col-span-12 lg:col-span-9 order-1 lg:order-2">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {data.length > 0 ? data.map((product, index) => (
-            <div
-              key={index}
-              className="rounded-3xl leading-10 p-4"
-              style={{ background: "gainsboro" }}
-            >
-              <Link
-                to={`/shop/${product.slug}`}
-                className="flex flex-col items-center justify-center"
-              >
-                <img className="mb-4 h-60" src={product?.images[0]?.image_url ? `${import.meta.env.VITE_API_BASE_URL}${product.images[0].image_url}` : ''} alt="" />
-              </Link>
-              <div className="text-center">
-                <Link to={`/shop/${product.slug}`}>
-                  <h3 className="font-YekanBakh-ExtraBold text-base">
-                    {product.name}
-                  </h3>
-                </Link>
-                {product.price_with_off ? (
-                  <div className="flex justify-center gap-4 text-base mt-4">
-                    <span className="line-through">
-                      {new Intl.NumberFormat("fa-IR").format(
-                        product.price
-                      )}{" "}
-                      تومان
-                    </span>
-                    <span className="text-yellow-500">
-                      {new Intl.NumberFormat("fa-IR").format(
-                        product.price_with_off
-                      )}{" "}
-                      تومان
-                    </span>
-                  </div>
-                ) : (
-                  <span className="">
-                    {new Intl.NumberFormat("fa-IR").format(
-                      product.price
-                    )}{" "}
-                    تومان
-                  </span>
-                )}
+export default function DesktopShop({
+  data = [],
+  categories,
+  filters,
+  setFilters,
+  addToCart,
+  totalCount,
+  visibleCount,
+  hasMore,
+  onLoadMore,
+}) {
+  return (
+    <div className="grid grid-cols-12 gap-6">
+      <ShopSidebar
+        categories={categories}
+        filters={filters}
+        setFilters={setFilters}
+      />
 
-                <div className="flex justify-center gap-2 items-center mt-4">
-                  {product.amount == 0 ? <span className="text-red-500">ناموجود</span> :
-                    <button
-                      className="bg-yellow-500 p-2 text-white rounded-lg"
-                      onClick={() => addToCart(product)}
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth="1.5"
-                        stroke="currentColor"
-                        className="w-6 h-6"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"
-                        />
-                      </svg>
-                    </button>
-                  }
-                </div>
-              </div>
-            </div>
-          )) : (
-            <div className='col-span-12 text-center font-bold my-5'>محصولی یافت نشد</div>
-          )}
+      {/* Product grid */}
+      <div className="col-span-12 lg:col-span-9">
+        <div className="mb-4 flex items-center justify-between">
+          <p className="text-sm text-slate-500">
+            {totalCount > 0 ? (
+              <>
+                نمایش{" "}
+                <span className="font-YekanBakh-ExtraBold text-slate-800">
+                  {new Intl.NumberFormat("fa-IR").format(visibleCount)}
+                </span>{" "}
+                از{" "}
+                <span className="font-YekanBakh-ExtraBold text-slate-800">
+                  {new Intl.NumberFormat("fa-IR").format(totalCount)}
+                </span>{" "}
+                محصول
+              </>
+            ) : (
+              <>
+                <span className="font-YekanBakh-ExtraBold text-slate-800">۰</span> محصول
+              </>
+            )}
+          </p>
         </div>
+
+        {data.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {data.map((product) => (
+                <ProductCard
+                  key={product.id ?? product.slug}
+                  product={product}
+                  addToCart={addToCart}
+                />
+              ))}
+            </div>
+
+            {hasMore && (
+              <div className="mt-8 flex flex-col items-center gap-2">
+                <p className="text-xs text-slate-500">
+                  {new Intl.NumberFormat("fa-IR").format(totalCount - visibleCount)} محصول دیگر
+                </p>
+                <button
+                  type="button"
+                  onClick={onLoadMore}
+                  className="rounded-full border-2 border-[#3E4095]/20 bg-white px-10 py-3 text-sm font-bold text-[#3E4095] transition hover:border-[#3E4095] hover:bg-[#3E4095] hover:text-white active:scale-95"
+                >
+                  بارگذاری بیشتر
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 py-20 text-center">
+            <p className="font-YekanBakh-ExtraBold text-lg text-slate-600">
+              محصولی با این فیلترها یافت نشد
+            </p>
+            <p className="mt-2 text-sm text-slate-500">
+              فیلترها را تغییر دهید یا دسته دیگری انتخاب کنید
+            </p>
+          </div>
+        )}
       </div>
     </div>
-  )
+  );
 }

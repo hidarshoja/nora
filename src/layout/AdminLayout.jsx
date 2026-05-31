@@ -4,76 +4,61 @@ import DesktopSidebar from "../components/DesktopSidebar";
 import Header from "../components/Admin/HeaderAdmin";
 import { Navigate, Outlet } from "react-router-dom";
 import { userProfile } from "../stores/store";
-import { useAtomValue, useSetAtom } from 'jotai'
+import { useAtomValue, useSetAtom } from "jotai";
 import { checkAuth } from "../utils/auth";
 import { Toaster } from "react-hot-toast";
 
-function classNames(...classes) {
-  return classes.filter(Boolean).join(" ");
-}
-
-const AdminLayout = () => {
+export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
-  const profile = useAtomValue(userProfile)
+  const profile = useAtomValue(userProfile);
   const setUser = useSetAtom(userProfile);
 
   useEffect(() => {
     const fetchAuth = async () => {
-      if (!profile) await checkAuth(setUser); // Call the checkAuth function
+      if (!profile) await checkAuth(setUser);
     };
     fetchAuth();
-  }, [profile]);
+  }, [profile, setUser]);
 
-  const token = localStorage.getItem('ACCESS_TOKEN')
+  const token = localStorage.getItem("ACCESS_TOKEN");
 
   if (!profile || profile?.role !== "admin" || !token) {
     return <Navigate to="/auth/login" replace />;
   }
 
   return (
-    <>
-      <div className="lg:flex lg:h-screen ">
-        <MobileSidebar
+    <div className="flex min-h-screen bg-slate-100">
+      <MobileSidebar
+        sidebarOpen={sidebarOpen}
+        setSidebarOpen={setSidebarOpen}
+      />
+
+      <DesktopSidebar
+        desktopSidebarOpen={desktopSidebarOpen}
+        setDesktopSidebarOpen={setDesktopSidebarOpen}
+      />
+
+      <div
+        className={`flex min-w-0 flex-1 flex-col transition-[margin] duration-300 ${
+          desktopSidebarOpen ? "lg:mr-64" : ""
+        }`}
+      >
+        <Header
           sidebarOpen={sidebarOpen}
           setSidebarOpen={setSidebarOpen}
-        />
-
-        <DesktopSidebar
           desktopSidebarOpen={desktopSidebarOpen}
           setDesktopSidebarOpen={setDesktopSidebarOpen}
         />
 
-        <div
-          className={classNames(
-            "lg:flex-1 lg:relative lg:overflow-hidden lg:overflow-y-auto",
-            desktopSidebarOpen ? "lg:w-4/5" : "lg:w-full"
-          )}
-        >
-          <Header
-            sidebarOpen={sidebarOpen}
-            setSidebarOpen={setSidebarOpen}
-            desktopSidebarOpen={desktopSidebarOpen}
-            setDesktopSidebarOpen={setDesktopSidebarOpen}
-          />
-
-          <div>
-            <main>
-              <div className="px-2">
-                <div className="w-full min-h-[90vh] bg-white rounded-2xl p-4">
-                  <Outlet />
-                </div>
-              </div>
-            </main>
+        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+          <div className="mx-auto max-w-screen-2xl">
+            <Outlet />
           </div>
-        </div>
+        </main>
       </div>
-      <Toaster
-        position="top-left"
-        reverseOrder={false}
-      />
-    </>
-  );
-};
 
-export default AdminLayout;
+      <Toaster position="top-left" reverseOrder={false} />
+    </div>
+  );
+}

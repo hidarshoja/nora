@@ -1,53 +1,98 @@
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react'
+import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
+import {
+  HiXMark,
+  HiMapPin,
+  HiUser,
+  HiEnvelope,
+  HiPhone,
+  HiHashtag,
+} from "react-icons/hi2";
 
-export default function AddressModal({open, setOpen,address}) {
+function InfoRow({ icon: Icon, label, value }) {
   return (
-    <Dialog open={open} onClose={()=>setOpen(prev => ({...prev,address:false}))} className="relative z-10">
-      <DialogBackdrop
-        transition
-        className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity data-[closed]:opacity-0 data-[enter]:duration-300 data-[leave]:duration-200 data-[enter]:ease-out data-[leave]:ease-in"
-      />
+    <div className="flex gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#3E4095]/10 text-[#3E4095]">
+        <Icon className="size-4" />
+      </span>
+      <div className="min-w-0 text-right">
+        <p className="text-xs text-slate-400">{label}</p>
+        <p className="mt-1 text-sm leading-6 text-slate-700">{value || "—"}</p>
+      </div>
+    </div>
+  );
+}
 
-      <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-        <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
-          <DialogPanel
-            transition
-            className="relative transform overflow-hidden rounded-lg bg-white px-4 pb-4 pt-5 text-left shadow-xl transition-all data-[closed]:translate-y-4 data-[closed]:opacity-0 data-[enter]:duration-300 data-[leave]:duration-200 data-[enter]:ease-out data-[leave]:ease-in sm:my-8 sm:w-full sm:max-w-lg sm:p-6 data-[closed]:sm:translate-y-0 data-[closed]:sm:scale-95"
+export default function AddressModal({ open, setOpen, address }) {
+  const close = () => setOpen((prev) => ({ ...prev, address: false }));
+
+  const fullAddress = [
+    address?.province?.name,
+    address?.city?.name,
+    address?.address,
+  ]
+    .filter(Boolean)
+    .join("، ");
+
+  const fullName = [address?.user?.first_name, address?.user?.last_name]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <Dialog open={open} onClose={close} className="relative z-50">
+      <div className="fixed inset-0 bg-slate-900/50" aria-hidden="true" />
+
+      <div className="fixed inset-0 flex items-center justify-center p-4">
+        <DialogPanel className="w-full max-w-lg rounded-2xl border border-slate-100 bg-white p-6 shadow-xl">
+          <div className="mb-5 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#3E4095]/10 text-[#3E4095]">
+                <HiMapPin className="size-5" />
+              </span>
+              <DialogTitle className="font-YekanBakh-ExtraBold text-lg text-slate-800">
+                مشخصات ارسال
+              </DialogTitle>
+            </div>
+            <button
+              type="button"
+              onClick={close}
+              className="flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              aria-label="بستن"
+            >
+              <HiXMark className="size-5" />
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            <InfoRow icon={HiUser} label="نام و نام خانوادگی" value={fullName} />
+            <InfoRow icon={HiMapPin} label="آدرس دقیق" value={fullAddress} />
+            <InfoRow
+              icon={HiHashtag}
+              label="کد پستی"
+              value={address?.postal_code}
+            />
+            <InfoRow
+              icon={HiPhone}
+              label="شماره تلفن"
+              value={address?.user?.phone}
+            />
+            {address?.ref_code && (
+              <InfoRow
+                icon={HiEnvelope}
+                label="کد پیگیری"
+                value={address.ref_code}
+              />
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={close}
+            className="mt-6 w-full rounded-xl bg-[#3E4095] py-2.5 text-sm font-bold text-white transition hover:bg-[#2d2f6e]"
           >
-            <div className="sm:flex sm:items-center">
-              <div className="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-center">
-                <DialogTitle as="h3" className="text-base font-semibold leading-6 text-gray-900">
-                  مشخصات ارسال
-                </DialogTitle>
-                <div className="mt-2 text-right">
-                  <p className="text-sm text-gray-500 mb-4">
-                    <b>آدرس دقیق :</b> {address?.province.name +', '+ address?.city.name +', '+ address?.address}
-                  </p>
-
-                  <p className="text-sm text-gray-500 mb-4">
-                    <b>نام و نام خانوادگی :</b> {address?.user.first_name +', '+ address?.user.last_name}
-                  </p>
-                  <p className="text-sm text-gray-500 mb-4">
-                    <b>کد پستی :</b> {address?.postal_code}
-                  </p>
-                  <p className="text-sm text-gray-500 mb-4">
-                    <b>شماره تلفن :</b> {address?.user?.phone}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="mt-5 sm:mt-4 sm:flex sm:flex-row-reverse">
-              <button
-                type="button"
-                onClick={()=>setOpen(prev => ({...prev,address:false}))}
-                className="inline-flex w-full justify-center rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 sm:ml-3 sm:w-auto"
-              >
-                بستن
-              </button>
-            </div>
-          </DialogPanel>
-        </div>
+            بستن
+          </button>
+        </DialogPanel>
       </div>
     </Dialog>
-  )
+  );
 }

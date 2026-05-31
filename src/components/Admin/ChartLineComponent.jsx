@@ -1,6 +1,4 @@
 import { Line } from "react-chartjs-2";
-import useGet from "../../hooks/useGet";
-
 import {
   Chart,
   LineElement,
@@ -12,7 +10,6 @@ import {
   Filler,
 } from "chart.js";
 
-// ثبت کردن اجزای مورد نیاز Chart.js
 Chart.register(
   LineElement,
   CategoryScale,
@@ -23,119 +20,102 @@ Chart.register(
   Filler
 );
 
-export default function ChartComponent({statistic}) {
-
-
+export default function ChartLineComponent({ statistic = [] }) {
   const data = {
-    labels: statistic.map((data) => `${new Intl.DateTimeFormat('fa-IR',{ month: 'long', day: 'numeric' }).format(new Date(data.date))}`), // روزها به عنوان برچسب محور X
+    labels: statistic.map((item) =>
+      new Intl.DateTimeFormat("fa-IR", {
+        month: "long",
+        day: "numeric",
+      }).format(new Date(item.date))
+    ),
     datasets: [
       {
         label: "بازدید روزانه",
-        data: statistic.map((data) => (data.count)), // تعداد بازدیدها
-        borderColor: "#42a5f5", // رنگ خط نمودار
-        borderWidth: 3,
-        pointBorderColor: "#42a5f5", // رنگ نقطه‌ها
-        pointBorderWidth: 3,
-        tension: 0.5,
-        fill: true, // پر کردن نمودار با رنگ
+        data: statistic.map((item) => item.count),
+        borderColor: "#3E4095",
+        borderWidth: 2,
+        pointBackgroundColor: "#3E4095",
+        pointBorderColor: "#fff",
+        pointBorderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        tension: 0.4,
+        fill: true,
         backgroundColor: (context) => {
           const ctx = context.chart.ctx;
           const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-          gradient.addColorStop(0, "#42a5f5"); // رنگ ابتدایی
-          gradient.addColorStop(1, "white"); // رنگ انتهایی
+          gradient.addColorStop(0, "rgba(62, 64, 149, 0.25)");
+          gradient.addColorStop(1, "rgba(62, 64, 149, 0.02)");
           return gradient;
         },
       },
     ],
   };
 
-  // تنظیمات نمودار
   const options = {
     plugins: {
       legend: {
         labels: {
-          font: {
-            size: 15,
-            family: 'YekanBakh-Regular'
-          },
+          font: { size: 13, family: "YekanBakh-Regular" },
+          color: "#64748b",
+          usePointStyle: true,
+          pointStyle: "circle",
         },
+      },
+      tooltip: {
+        backgroundColor: "#3E4095",
+        titleFont: { family: "YekanBakh-Regular" },
+        bodyFont: { family: "YekanBakh-Regular" },
+        padding: 12,
+        cornerRadius: 8,
       },
     },
     responsive: true,
+    maintainAspectRatio: false,
     scales: {
       y: {
+        grid: { color: "rgba(148, 163, 184, 0.2)" },
         ticks: {
-          font: {
-            size: 12,
-            weight: "bold",
-            family: "YekanBakh-Regular",
-          },
+          font: { size: 12, family: "YekanBakh-Regular" },
+          color: "#94a3b8",
         },
         title: {
           display: true,
           text: "تعداد بازدید",
-          padding: {
-            bottom: 10,
-          },
-          font: {
-            size: 14,
-            family: "YekanBakh-Regular",
-          },
+          color: "#64748b",
+          font: { size: 13, family: "YekanBakh-Regular" },
         },
         min: 0,
       },
       x: {
+        grid: { display: false },
         ticks: {
-          font: {
-            size: 12,
-            weight: "bold",
-            family: "YekanBakh-Regular",
-          },
-          autoSkip: false, // Disable auto skipping
-          maxRotation: 45, // Rotate labels if necessary
+          font: { size: 11, family: "YekanBakh-Regular" },
+          color: "#94a3b8",
+          maxRotation: 45,
           minRotation: 30,
         },
         title: {
           display: true,
           text: "روزهای ماه",
-          padding: {
-            top: 10,
-          },
-          font: {
-            size: 14,
-            family: "YekanBakh-Regular",
-          },
+          color: "#64748b",
+          font: { size: 13, family: "YekanBakh-Regular" },
         },
       },
     },
   };
-  
 
-  const containerStyle = {
-    width: "100%", // عرض 100% برای نمودار
-    height: "100%",
-    padding: "20px",
-    cursor: "pointer",
-  };
-
-  
-
+  if (!statistic.length) {
+    return (
+      <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500">
+        داده‌ای برای نمایش وجود ندارد
+      </div>
+    );
+  }
 
   return (
-    <>
-      <div className="w-full flex flex-col">
-        <h1 className="font-bold text-xl text-color2 text-center mt-10">
-          نمودار بازدید روزانه 30 روز گذشته
-        </h1>
-        <p className="text-center py-5 text-color2">
-          نمودار بازدید روزانه سایت در طول 30 روز گذشته.
-        </p>
-      </div>
-      <div className="w-full min-h-[180px] md:min-h-96 flex flex-col md:flex-row gap-5 items-center justify-between">
-        <div className="w-full">
-          <Line data={data} options={options} style={containerStyle}></Line>
-        </div>
-      </div>
-    </>
+    <div className="h-72 w-full sm:h-96">
+      <Line data={data} options={options} />
+    </div>
   );
 }

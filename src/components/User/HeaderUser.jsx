@@ -1,95 +1,95 @@
-import React from "react";
-import { Menu } from "@headlessui/react";
-import { Bars3Icon } from "@heroicons/react/24/outline";
-import { Link } from "react-router-dom";
-import { logout } from "../../utils/logout";
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
+import { HiBars3, HiGlobeAlt, HiArrowRightOnRectangle } from "react-icons/hi2";
 import { useAtomValue } from "jotai";
 import { userProfile } from "../../stores/store";
-import { IoEarthOutline } from "react-icons/io5";
+import { logout } from "../../utils/logout";
+import { Link } from "react-router-dom";
 
 export default function HeaderUser({
   setSidebarOpen,
   desktopSidebarOpen,
   setDesktopSidebarOpen,
 }) {
-  const user = useAtomValue(userProfile)
+  const user = useAtomValue(userProfile);
+
   return (
-    <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-x-4 bg-[#070a06] border-b-2 border-gray-700 px-4 sm:gap-x-6 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 shadow-sm sm:px-6 lg:px-8">
       <button
         type="button"
-        className="-m-2.5 p-2.5 text-gray-100 lg:hidden"
+        className="flex size-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-[#3E4095]/30 hover:text-[#3E4095] lg:hidden"
         onClick={() => setSidebarOpen(true)}
+        aria-label="باز کردن منو"
       >
-        <span className="sr-only">Open sidebar</span>
-        <Bars3Icon className="h-6 w-6" aria-hidden="true" />
+        <HiBars3 className="size-5" />
       </button>
 
       {!desktopSidebarOpen && (
         <button
           type="button"
-          className="-m-2.5 p-2.5 text-gray-100 hidden lg:block"
-          onClick={() => setDesktopSidebarOpen(!desktopSidebarOpen)}
+          className="hidden size-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-[#3E4095]/30 hover:text-[#3E4095] lg:flex"
+          onClick={() => setDesktopSidebarOpen(true)}
+          aria-label="باز کردن منو"
         >
-          <Bars3Icon className="h-6 w-6" aria-hidden="true" />
+          <HiBars3 className="size-5" />
         </button>
       )}
 
-      <div className="flex flex-1 gap-x-4 justify-end lg:gap-x-6">
-        <div className="flex items-center gap-x-4 lg:gap-x-6">
-          <button
-            type="button"
-            className="-m-2.5 p-2.5 text-gray-100 hover:text-green-600"
-          >
-            <span className="sr-only">پیام ها</span>
-          </button>
-
-          <Menu
-            as="div"
-            className="flex flex-wrap items-center justify-end gap-1"
-          >
-            <Link to="/" className="w-[120px] hidden sm:flex overflow-hidden bg-green-500 h-7 rounded-[11px] border border-[#5B7380] ">
-              <div className="w-full flex items-center justify-center gap-1 cursor-pointer py-1">
-                <div>
-                  <IoEarthOutline className="size-[17px] text-white" />
-                </div>
-                <div className="text-white text-[12px]">
-                  مشاهده سایت
-                </div>
-              </div>
-
-            </Link>
-            <div className="px-3 cursor-pointer flex overflow-hidden bg-white h-7 rounded-[11px] border border-[#5B7380]">
-              <div className="w-full flex items-center justify-center gap-1">
-                <div>
-                  <img
-                    src="/assets/images/new-img/zahra.svg"
-                    className="w-[20px] h-[20px] rounded-[20px] border border-[#000]"
-                    alt=""
-                  />
-                </div>
-                <div className="text-color3 text-sm md:text-[16px]">
-                  {user?.first_name + ' ' + user?.last_name}
-                </div>
-              </div>
-            </div>
-            <button className="w-[90px] flex overflow-hidden bg-[#FDCB44] h-7 rounded-[11px] border border-[#5B7380]" onClick={logout}>
-              <div className="w-full flex items-center justify-center gap-1 cursor-pointer">
-                <div>
-                  <img
-                    src="/assets/images/new-img/exitW.svg"
-                    className="w-[17px] h-[17px]"
-                    alt=""
-                  />
-                </div>
-                <div className="text-white text-[12px] my-1">
-                  خروج
-                </div>
-              </div>
-
-            </button>
-          </Menu>
-        </div>
+      <div className="hidden sm:block">
+        <p className="text-xs text-slate-400">پنل کاربری</p>
+        <h1 className="font-YekanBakh-ExtraBold text-sm text-slate-800">
+          حساب کاربری نوراپارت
+        </h1>
       </div>
-    </div>
+
+      <div className="mr-auto flex items-center gap-2 sm:gap-3">
+        <Link
+          to="/"
+          className="hidden items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-[#3E4095]/30 hover:text-[#3E4095] sm:inline-flex sm:text-sm"
+        >
+          <HiGlobeAlt className="size-4" />
+          مشاهده سایت
+        </Link>
+
+        <Menu as="div" className="relative">
+          <MenuButton className="flex items-center gap-2 rounded-xl border border-slate-200 py-1.5 pl-2 pr-3 transition hover:border-[#3E4095]/30">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-[#3E4095] text-xs font-bold text-white">
+              {user?.first_name?.[0] ?? "U"}
+            </span>
+            <span className="hidden text-sm font-medium text-slate-700 md:block">
+              {user?.first_name} {user?.last_name}
+            </span>
+          </MenuButton>
+
+          <MenuItems className="absolute left-0 mt-2 w-48 origin-top-left rounded-xl border border-slate-100 bg-white py-1 shadow-lg focus:outline-none">
+            <MenuItem>
+              <Link
+                to="/user/home/profile"
+                className="block px-4 py-2 text-sm text-slate-700 data-[focus]:bg-slate-50"
+              >
+                پروفایل
+              </Link>
+            </MenuItem>
+            <MenuItem>
+              <Link
+                to="/"
+                className="block px-4 py-2 text-sm text-slate-700 data-[focus]:bg-slate-50"
+              >
+                مشاهده سایت
+              </Link>
+            </MenuItem>
+            <MenuItem>
+              <button
+                type="button"
+                onClick={logout}
+                className="flex w-full items-center gap-2 px-4 py-2 text-sm text-red-600 data-[focus]:bg-red-50"
+              >
+                <HiArrowRightOnRectangle className="size-4" />
+                خروج
+              </button>
+            </MenuItem>
+          </MenuItems>
+        </Menu>
+      </div>
+    </header>
   );
 }

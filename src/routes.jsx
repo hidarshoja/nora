@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import AuthLayout from './layout/AuthLayout';
 import MainLayout from './layout/MainLayout';
 import AdminLayout from './layout/AdminLayout';
@@ -25,14 +25,13 @@ import BlogAdmin from './pages/Admin/BlogAdmin';
 import CommentsAdmin from './pages/Admin/CommentsAdmin';
 import Profile from './pages/Admin/Profile';
 import Settings from './pages/Admin/Settings';
-import QuestionsAdmin from './pages/Admin/Questions';
+import ContentAdmin from './pages/Admin/ContentAdmin';
 import UserLayout from './layout/UserLayout';
 import HomeUser from './pages/User/HomeUser';
 import OrderUser from './pages/User/OrderUser';
 import CommentUser from './pages/User/CommentUser';
 import TicketUser from './pages/User/TicketUser';
 import ProfileUser from './pages/User/ProfileUser';
-import Notifications from './pages/Admin/Notifications';
 import EditProduct from './pages/Admin/EditProduct';
 import SuccessPayment from './pages/SuccessPayment';
 
@@ -120,12 +119,16 @@ export const router = createBrowserRouter([
         element: <Settings />,
       },
       {
+        path: 'content',
+        element: <ContentAdmin />,
+      },
+      {
         path: 'questionsAdmin',
-        element: <QuestionsAdmin />,
+        element: <Navigate to="/admin/dashboard/content" replace />,
       },
       {
         path: 'notification',
-        element: <Notifications />,
+        element: <Navigate to="/admin/dashboard/content" replace />,
       }
 
     ]

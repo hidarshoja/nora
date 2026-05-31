@@ -1,139 +1,144 @@
-'use client'
+import { useState } from "react";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogPanel,
+  DialogTitle,
+} from "@headlessui/react";
+import { IoStar } from "react-icons/io5";
+import { HiXMark } from "react-icons/hi2";
+import usePost from "../hooks/usePost";
+import { handleToast } from "../utils/message";
+import { useAtomValue } from "jotai";
+import { userProfile } from "../stores/store";
 
-import { useState } from 'react'
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react'
-import { IoStar } from "react-icons/io5"; // Import star icons
-import usePost from '../hooks/usePost';
-import { handleToast } from '../utils/message';
-import { useAtomValue } from 'jotai';
-import { userProfile } from '../stores/store';
+export default function WriteComment({ open, setOpen, id }) {
+  const { mutateAsync, isPending } = usePost("/product-comment", [
+    "product-comment",
+    "product",
+  ]);
+  const user = useAtomValue(userProfile);
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [comment, setComment] = useState("");
 
-const WriteComment = ({ open, setOpen, id }) => {
-    const {mutateAsync,isPending} = usePost('/product-comment',['product-comment'])
-    const user = useAtomValue(userProfile)
-    const [rating, setRating] = useState(0);
-    const [hoverRating, setHoverRating] = useState(0);
-    const [comment, setComment] = useState("");
+  const handleSubmit = async () => {
+    if (!rating) {
+      handleToast("error", "لطفاً امتیاز دهید");
+      return;
+    }
+    if (!comment.trim()) {
+      handleToast("error", "لطفاً نظر خود را بنویسید");
+      return;
+    }
 
-    // Function to handle rating selection
-    const handleRating = (rate) => {
-        setRating(rate); // Update the rating state
-    };
+    try {
+      await mutateAsync({
+        product_id: id,
+        user_id: user?.id,
+        body: comment,
+        rate: rating,
+      });
+      handleToast("success", "نظر شما ثبت شد");
+      setComment("");
+      setOpen(false);
+      setRating(0);
+    } catch (error) {
+      console.log(error);
+    }
+  };
 
-    // Render stars based on the rating or hover
-    const renderStars = () => {
-        return [1, 2, 3, 4, 5].map((value, index) => (
-            <span
-                key={index}
-                className="cursor-pointer"
-                onClick={() => handleRating(value)} // Set rating on click
-                onMouseEnter={() => setHoverRating(value)} // Show hover effect
-                onMouseLeave={() => setHoverRating(0)} // Reset hover
-            >
-                {hoverRating >= value || (!hoverRating && rating >= value) ? (
-                    <IoStar className="text-yellow-400 h-6 w-6" />
-                ) : (
-                    <IoStar className="text-gray-300 h-6 w-6" />
-                )}
-            </span>
-        ));
-    };
+  const displayRating = hoverRating || rating;
 
+  return (
+    <Dialog open={open} onClose={setOpen} className="relative z-[1000]">
+      <DialogBackdrop
+        transition
+        className="fixed inset-0 bg-black/50 transition-opacity data-[closed]:opacity-0"
+      />
 
-    // Handle form submission
-    const handleSubmit = async() => {
-       
-        const body = {
-            product_id: id,
-            user_id: user?.id,
-            body: comment,
-            rate: rating
-        }
-        try {
-            await mutateAsync(body)
-            handleToast('success', 'کامنت شما ثبت شد')
-            setComment(null)
-            setOpen(false)
-            setRating(0)
-        } catch (error) {
-            console.log(error)
-        }
-    };
-
-
-    return (
-        <Dialog open={open} onClose={setOpen} className="relative z-10">
-            <DialogBackdrop
-                transition
-                className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity data-[closed]:opacity-0 data-[enter]:duration-300 data-[leave]:duration-200 data-[enter]:ease-out data-[leave]:ease-in"
-            />
-
-            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-                <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
-                    <DialogPanel
-                        transition
-                        className="relative transform overflow-hidden rounded-lg bg-white px-4 pb-4 pt-5 text-left shadow-xl transition-all data-[closed]:translate-y-4 data-[closed]:opacity-0 data-[enter]:duration-300 data-[leave]:duration-200 data-[enter]:ease-out data-[leave]:ease-in sm:my-8 sm:w-full sm:max-w-lg sm:p-6 data-[closed]:sm:translate-y-0 data-[closed]:sm:scale-95 w-full"
-                    >
-                        <div className="sm:flex sm:items-end w-full">
-                            <div className="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-right w-full">
-                                <div className="mt-2 w-full">
-                                    <div className="max-w-md mx-auto p-4 ">
-                                        <h2 className="text-lg font-bold mb-4">نظر خود را بنویسید!</h2>
-                                        <form >
-                                            {/* Rating Section */}
-                                            <div className="mb-4">
-                                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                                    امتیاز
-                                                </label>
-                                                <div className="flex items-center">{renderStars()}</div>
-                                            </div>
-
-                                            {/* Textarea Section */}
-                                            <div className="mb-4">
-                                                <label
-                                                    htmlFor="comment"
-                                                    className="block text-sm font-medium text-gray-700 mb-2"
-                                                >
-                                                    نظر شما
-                                                </label>
-                                                <textarea
-                                                    id="comment"
-                                                    rows="4"
-                                                    className="w-full px-3 py-2 border rounded shadow-sm focus:outline-none focus:ring focus:ring-yellow-400"
-                                                    value={comment}
-                                                    onChange={(e) => setComment(e.target.value)}
-                                                    placeholder="نظر خود را وارد کنید..."
-                                                />
-                                            </div>
-
-
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="mt-5 sm:mt-4 sm:flex sm:flex-row-reverse">
-                            <button
-                                type="button"
-                                onClick={handleSubmit}
-                                className="inline-flex w-full justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-green-500 sm:mr-3 sm:w-auto"
-                                disabled={isPending}
-                            >
-                                {isPending ? 'در حال ارسال' : 'ارسال نظر'}
-                            </button>
-                            <button
-                                type="button"
-                                data-autofocus
-                                onClick={() => setOpen(false)}
-                                className="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto"
-                            >
-                                انصراف
-                            </button>
-                        </div>
-                    </DialogPanel>
-                </div>
+      <div className="fixed inset-0 z-10 overflow-y-auto p-4">
+        <div className="flex min-h-full items-center justify-center">
+          <DialogPanel
+            transition
+            className="w-full max-w-md transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all data-[closed]:scale-95 data-[closed]:opacity-0"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-l from-[#3E4095] to-[#2d2f6e] px-6 py-4">
+              <DialogTitle className="font-YekanBakh-ExtraBold text-base text-white">
+                ثبت نظر
+              </DialogTitle>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="flex size-8 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10"
+                aria-label="بستن"
+              >
+                <HiXMark className="size-5" />
+              </button>
             </div>
-        </Dialog>
-    )
+
+            <div className="px-6 py-5">
+              <label className="mb-2 block text-sm font-medium text-slate-700">
+                امتیاز شما
+              </label>
+              <div className="mb-5 flex gap-1">
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setRating(value)}
+                    onMouseEnter={() => setHoverRating(value)}
+                    onMouseLeave={() => setHoverRating(0)}
+                    className="transition active:scale-90"
+                    aria-label={`${value} ستاره`}
+                  >
+                    <IoStar
+                      className={`size-8 ${
+                        displayRating >= value
+                          ? "text-yellow-400"
+                          : "text-slate-200"
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+
+              <label
+                htmlFor="comment"
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
+                متن نظر
+              </label>
+              <textarea
+                id="comment"
+                rows={4}
+                className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#3E4095] focus:ring-2 focus:ring-[#3E4095]/20"
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="تجربه خود از این محصول را بنویسید..."
+              />
+            </div>
+
+            <div className="flex gap-3 border-t border-slate-100 px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+              >
+                انصراف
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={isPending}
+                className="flex-[2] rounded-xl bg-[#3E4095] py-3 text-sm font-bold text-white transition hover:bg-[#2d2f6e] disabled:opacity-60"
+              >
+                {isPending ? "در حال ارسال..." : "ارسال نظر"}
+              </button>
+            </div>
+          </DialogPanel>
+        </div>
+      </div>
+    </Dialog>
+  );
 }
-export default WriteComment

@@ -1,50 +1,54 @@
-
-
-import React, { useState } from "react";
+import { useState } from "react";
+import { HiCube, HiPlus, HiSparkles } from "react-icons/hi2";
 import ProductTable from "../../components/Admin/ProductTable";
 import AddProduct from "../../components/Admin/AddProduct";
 import OfferTable from "../../components/Admin/OfferTable";
 
-const Products = () => {
+const TABS = [
+  { id: "list", label: "لیست محصولات", icon: HiCube },
+  { id: "add", label: "افزودن محصول", icon: HiPlus },
+  { id: "offer", label: "پیشنهادات شگفت‌انگیز", icon: HiSparkles },
+];
+
+export default function Products() {
   const [activeTab, setActiveTab] = useState("list");
 
   return (
-    <div className="md:p-4">
-          <h1 className="text-lg md:text-xl font-YekanBakh-Regular  mb-5">صفحه محصولات</h1>
-      <div className="flex border-b mb-4">
-        <button
-          onClick={() => setActiveTab("list")}
-          className={`px-4 py-2 ${
-            activeTab === "list" ? "border-b-2 border-blue-500 text-blue-500" : ""
-          }`}
-        >
-          لیست محصولات
-        </button>
-        <button
-          onClick={() => setActiveTab("add")}
-          className={`px-4 py-2 ${
-            activeTab === "add" ? "border-b-2 border-blue-500 text-blue-500" : ""
-          }`}
-        >
-          افزودن محصول
-        </button>
-        <button
-          onClick={() => setActiveTab("offer")}
-          className={`px-4 py-2 ${
-            activeTab === "offer" ? "border-b-2 border-blue-500 text-blue-500" : ""
-          }`}
-        >
-          پیشنهادات شگفت انگیز
-        </button>
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-slate-100 bg-white px-5 py-6 shadow-sm sm:px-6">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3E4095]/10 px-3 py-1 text-xs font-medium text-[#3E4095]">
+          <HiCube className="size-3.5" />
+          مدیریت محصولات
+        </span>
+        <h1 className="mt-2 font-YekanBakh-ExtraBlack text-xl text-slate-800 sm:text-2xl">
+          محصولات
+        </h1>
+        <p className="mt-1 text-sm text-slate-500">
+          مدیریت، افزودن و تنظیم پیشنهادهای ویژه
+        </p>
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          {TABS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveTab(id)}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${
+                activeTab === id
+                  ? "bg-[#3E4095] text-white shadow-sm"
+                  : "border border-slate-200 bg-white text-slate-600 hover:border-[#3E4095]/30 hover:text-[#3E4095]"
+              }`}
+            >
+              <Icon className="size-4" />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Tab Content */}
       {activeTab === "list" && <ProductTable />}
       {activeTab === "add" && <AddProduct />}
       {activeTab === "offer" && <OfferTable />}
     </div>
   );
-};
-
-export default Products;
-
+}

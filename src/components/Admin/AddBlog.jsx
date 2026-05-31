@@ -1,108 +1,156 @@
-import React, { useState } from 'react'
-import usePost from '../../hooks/usePost';
-import { handleToast } from '../../utils/message';
-import { getFormData } from '../../utils/form-data'
-import { transformedErrors } from '../../utils';
-const AddBlog = () => {
+import { useState } from "react";
+import { HiPhoto } from "react-icons/hi2";
+import usePost from "../../hooks/usePost";
+import { handleToast } from "../../utils/message";
+import { getFormData } from "../../utils/form-data";
+import { transformedErrors } from "../../utils";
 
-    const [image, setImage] = useState(null);
-    const [error, setError] = useState(null);
-    const { mutateAsync, isPending } = usePost('/blog', ['blog'])
+const BLOG_CATEGORIES = [
+  "فرمان",
+  "جلوبندی",
+  "موتور",
+  "برقی",
+  "مکانیزم و استاندارد",
+  "تزئینی",
+  "گیریبکس",
+];
 
-    // ! change image to link
-    const handleImageChange = (e) => {
-        const file = e.target.files[0];
+const inputClass =
+  "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#3E4095] focus:ring-2 focus:ring-[#3E4095]/20";
 
-        // return if file is not image
-        if (!file.type.startsWith("image/")) {
-            handleToast("error", "لطفا یک تصویر انتخاب کنید.");
-            document.querySelector('#images').reset();
-            return;
-        }
+const selectClass =
+  "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-[#3E4095] focus:ring-2 focus:ring-[#3E4095]/20";
 
-        if (file) {
-            const reader = new FileReader();
-
-            reader.onloadend = () => {
-                setImage(reader.result);
-            };
-
-            reader.readAsDataURL(file); // base64
-        }
-    };
-
-
-
-    // Handle form submission
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (image === null) {
-            handleToast("error", "لطفا یک تصویر انتخاب کنید.");
-            return
-        }
-        const body = {
-            ...getFormData(e.target),
-            image_url: image
-        }
-        try {
-            const response = await mutateAsync(body)
-            handleToast('success', 'بلاگ با موفقیت اضافه شد')
-
-        } catch (error) {
-            console.log(error)
-            setError(transformedErrors(error?.response?.data?.errors))
-        }
-    };
-    return (
-        <form onSubmit={handleSubmit}>
-            {/* Image upload */}
-            <input
-                type="file"
-                onChange={handleImageChange}
-                className="block w-full p-2 mb-2 border"
-            />
-
-            {/* Blog title */}
-            <input
-                type="text"
-                name="name"
-                placeholder="نام بلاگ"
-                className="block w-full p-2 mb-2 border"
-            />
-            <p className="text-red-600 mb-3">{error?.name ? error?.name[0] : ""}</p>
-
-            {/* Blog category */}
-            <select
-                name="category"
-                className="block w-full p-2 mb-2 border"
-            >
-                <option value="" disabled>
-                    انتخاب دسته بندی
-                </option>
-                <option value="فرمان">فرمان</option>
-                <option value="جلوبندی">جلوبندی</option>
-                <option value="موتور">موتور</option>
-                <option value="برقی">برقی</option>
-                <option value="مکانیزم و استاندارد">مکانیزم و استاندارد</option>
-                <option value="تزئینی">تزئینی</option>
-                <option value="گیریبکس">گیریبکس</option>
-            </select>
-            <p className="text-red-600 mb-3">{error?.category ? error?.category[0] : ""}</p>
-            {/* Blog description */}
-            <textarea
-                name="body"
-                placeholder="توضیحات بلاگ"
-                className="block w-full p-2 mb-2 border"
-            />
-            <p className="text-red-600 mb-3">{error?.body ? error?.body[0] : ""}</p>
-            {/* Submit button */}
-            <button
-                className="px-4 py-2 bg-blue-500 text-white rounded"
-            >
-                افزودن بلاگ
-            </button>
-        </form>
-    )
+function FormField({ label, error, children }) {
+  return (
+    <div className="mb-4">
+      <label className="mb-1.5 block text-sm font-medium text-slate-700">
+        {label}
+      </label>
+      {children}
+      {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+    </div>
+  );
 }
 
-export default AddBlog
+export default function AddBlog() {
+  const [image, setImage] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [error, setError] = useState(null);
+  const { mutateAsync, isPending } = usePost("/blog", ["blog"]);
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      handleToast("error", "لطفاً یک تصویر انتخاب کنید.");
+      e.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setImage(reader.result);
+      setPreview(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!image) {
+      handleToast("error", "لطفاً یک تصویر انتخاب کنید.");
+      return;
+    }
+
+    const body = { ...getFormData(e.target), image_url: image };
+
+    try {
+      await mutateAsync(body);
+      handleToast("success", "بلاگ با موفقیت اضافه شد");
+      e.target.reset();
+      setImage(null);
+      setPreview(null);
+      setError(null);
+    } catch (err) {
+      setError(transformedErrors(err?.response?.data?.errors));
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6"
+    >
+      <h2 className="font-YekanBakh-ExtraBold text-lg text-slate-800">
+        افزودن مطلب جدید
+      </h2>
+      <p className="mt-1 text-sm text-slate-500">
+        عنوان، دسته و محتوای وبلاگ را وارد کنید
+      </p>
+
+      <div className="mt-6">
+        <FormField label="تصویر شاخص" error={error?.image_url?.[0]}>
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 transition hover:border-[#3E4095]/30 hover:bg-[#3E4095]/5">
+            {preview ? (
+              <img
+                src={preview}
+                alt="preview"
+                className="size-32 rounded-xl border border-slate-200 object-cover"
+              />
+            ) : (
+              <>
+                <HiPhoto className="size-8 text-slate-400" />
+                <span className="mt-2 text-sm text-slate-500">انتخاب تصویر</span>
+              </>
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleImageChange}
+              className="hidden"
+            />
+          </label>
+        </FormField>
+
+        <FormField label="عنوان بلاگ" error={error?.name?.[0]}>
+          <input type="text" name="name" className={inputClass} />
+        </FormField>
+
+        <FormField label="دسته‌بندی" error={error?.category?.[0]}>
+          <select name="category" className={selectClass} defaultValue="">
+            <option value="" disabled>
+              انتخاب دسته‌بندی
+            </option>
+            {BLOG_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </FormField>
+
+        <FormField label="متن بلاگ" error={error?.body?.[0]}>
+          <textarea
+            name="body"
+            rows={6}
+            className={`${inputClass} resize-none`}
+            placeholder="محتوای مطلب..."
+          />
+        </FormField>
+      </div>
+
+      <button
+        type="submit"
+        disabled={isPending}
+        className="flex items-center gap-2 rounded-xl bg-[#3E4095] px-8 py-3 text-sm font-bold text-white transition hover:bg-[#2d2f6e] disabled:opacity-70"
+      >
+        {isPending && (
+          <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+        )}
+        {isPending ? "در حال افزودن..." : "افزودن بلاگ"}
+      </button>
+    </form>
+  );
+}

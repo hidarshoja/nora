@@ -1,144 +1,171 @@
-import { StarIcon } from '@heroicons/react/20/solid'
-import { useState } from 'react'
-import { IoStarHalf } from 'react-icons/io5'
-import WriteComment from './WriteComment'
-import { useAtomValue } from 'jotai'
-import { userProfile } from '../stores/store'
-
-
+import { StarIcon } from "@heroicons/react/20/solid";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import WriteComment from "./WriteComment";
+import { useAtomValue } from "jotai";
+import { userProfile } from "../stores/store";
 
 function classNames(...classes) {
-    return classes.filter(Boolean).join(' ')
+  return classes.filter(Boolean).join(" ");
 }
 
-export default function ProductComment({ comments, id , reviews }) {
-    const [open, setOpen] = useState(false)
-    const user = useAtomValue(userProfile)
+function StarRating({ value, size = "h-5 w-5" }) {
+  return (
+    <div className="flex items-center">
+      {[0, 1, 2, 3, 4].map((rating) => (
+        <StarIcon
+          key={rating}
+          aria-hidden="true"
+          className={classNames(
+            value > rating ? "text-yellow-400" : "text-slate-200",
+            size,
+            "flex-shrink-0"
+          )}
+        />
+      ))}
+    </div>
+  );
+}
 
-   
-    return (
-        <div className="bg-white">
-            <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6 sm:py-24 lg:grid lg:max-w-7xl lg:grid-cols-12 lg:gap-x-8 lg:px-8 lg:py-32">
-                <div className="lg:col-span-4">
-                    <h2 className="text-2xl font-bold tracking-tight text-gray-900">نظرات مشتریان</h2>
+export default function ProductComment({ comments = [], id, reviews }) {
+  const [open, setOpen] = useState(false);
+  const user = useAtomValue(userProfile);
 
-                    <div className="mt-3 flex items-center">
-                        <div>
-                            <div className="flex items-center">
-                                {[0, 1, 2, 3, 4].map((rating) => (
-                                    <StarIcon
-                                        key={rating}
-                                        aria-hidden="true"
-                                        className={classNames(
-                                            reviews?.average > rating ? 'text-yellow-400' : 'text-gray-300',
-                                            'h-5 w-5 flex-shrink-0',
-                                        )}
-                                    />
-                                ))}
-                            </div>
-                            <p className="sr-only">{reviews?.average || 0} out of 5 stars</p>
-                        </div>
-                        <p className="ml-2 text-sm text-gray-900">بر اساس {reviews?.totalCount} نظر</p>
-                    </div>
+  const published = comments.filter((c) => c.status === "published");
+  const average = reviews?.average ?? 0;
+  const totalCount = reviews?.totalCount ?? 0;
+  const counts = reviews?.counts ?? [];
 
-                    <div className="mt-6">
-                        <h3 className="sr-only">Review data</h3>
+  return (
+    <section className="border-t border-slate-100 bg-slate-50 px-4 py-12">
+      <div className="container mx-auto max-w-screen-xl">
+        <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+          <div className="border-b border-slate-100 bg-gradient-to-l from-[#3E4095]/5 to-transparent px-6 py-5">
+            <h2 className="font-YekanBakh-ExtraBlack text-xl text-slate-800 sm:text-2xl">
+              نظرات مشتریان
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              تجربه خریداران از این محصول
+            </p>
+          </div>
 
-                        <dl className="space-y-3">
-                            {reviews.counts.map((count) => (
-                                <div key={count.rating} className="flex items-center text-sm">
-                                    <dt className="flex flex-1 items-center">
-                                        <p className="w-3 font-medium text-gray-900">
-                                            {count.rating}
-                                            <span className="sr-only"> star reviews</span>
-                                        </p>
-                                        <div aria-hidden="true" className="ml-1 flex flex-1 items-center">
-                                            <StarIcon
-                                                aria-hidden="true"
-                                                className={classNames(
-                                                    count.count > 0 ? 'text-yellow-400' : 'text-gray-300',
-                                                    'h-5 w-5 flex-shrink-0',
-                                                )}
-                                            />
-
-                                            <div className="relative ml-3 flex-1">
-                                                <div className="h-3 rounded-full border border-gray-200 bg-gray-100" />
-                                                {count.count > 0 ? (
-                                                    <div
-                                                        style={{ width: `calc(${count.count} / ${reviews.totalCount} * 100%)` }}
-                                                        className="absolute inset-y-0 rounded-full border border-yellow-400 bg-yellow-400"
-                                                    />
-                                                ) : null}
-                                            </div>
-                                        </div>
-                                    </dt>
-                                    <dd className="ml-3 w-10 text-right text-sm tabular-nums text-gray-900">
-                                        {Math.round((count.count / reviews.totalCount) * 100) || 0}%
-                                    </dd>
-                                </div>
-                            ))}
-                        </dl>
-                    </div>
-
-                    <div className="mt-10">
-                        <h3 className="text-lg font-medium text-gray-900">نظر خود را به اشتراک بذارید</h3>
-                        <p className="mt-1 text-sm text-gray-600">
-                            اگر شما این محصول را خریداری کرده اید، نظر خود را ارسال کنید.
-                        </p>
-
-                        <button
-                            onClick={() => setOpen(true)}
-                            className="mt-6 inline-flex w-full items-center justify-center rounded-md border border-gray-300 bg-white px-8 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 sm:w-auto lg:w-full"
-                            disabled={!user}
-                        >
-                            {user ? 'ارسال کامنت' : 'برای ارسال نظر وارد بشوید'}
-                        </button>
-                    </div>
+          <div className="grid gap-8 p-6 lg:grid-cols-12 lg:p-8">
+            {/* Summary sidebar */}
+            <div className="lg:col-span-4">
+              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-5">
+                <div className="flex items-center gap-4">
+                  <span className="font-YekanBakh-ExtraBlack text-4xl text-[#3E4095]">
+                    {average.toFixed(1)}
+                  </span>
+                  <div>
+                    <StarRating value={average} />
+                    <p className="mt-1 text-xs text-slate-500">
+                      بر اساس {new Intl.NumberFormat("fa-IR").format(totalCount)}{" "}
+                      نظر
+                    </p>
+                  </div>
                 </div>
 
-                <div className="mt-16 lg:col-span-7 lg:col-start-6 lg:mt-0">
-                    <h3 className="sr-only">Recent reviews</h3>
-
-                    <div className="flow-root">
-                        <div className="-my-12 divide-y divide-gray-200">
-                            {comments.length > 0 ? comments.filter(comment => comment.status === 'published').map((review) => (
-                                <div key={review.id} className="py-12">
-                                    <div className="flex items-center">
-                                        <img alt={`${review.user.first_name}.`} src={'/assets/images/user.png'} className="h-12 w-12 rounded-full" />
-                                        <div className="ml-4">
-                                            <h4 className="text-sm font-bold text-gray-900">{review.user.first_name + ' ' + review.user.last_name}</h4>
-                                            <div className="mt-1 flex items-center">
-                                                {[0, 1, 2, 3, 4].map((rating) => (
-                                                    <StarIcon
-                                                        key={rating}
-                                                        aria-hidden="true"
-                                                        className={
-                                                            review.rate >= rating + 1
-                                                                ? 'text-yellow-400 h-5 w-5 flex-shrink-0' // Full Star
-                                                                : 'text-gray-300 h-5 w-5 flex-shrink-0' // Empty Star
-                                                        }
-                                                    />
-                                                ))}
-                                            </div>
-
-
-                                        </div>
-                                    </div>
-
-                                    <div
-                                        className="mt-4 space-y-6 text-base italic text-gray-600"
-                                    >
-                                        {review.body}
-                                    </div>
-                                </div>
-                            )) : (
-                                <p className='font-bold flex justify-center items-center h-96'>اولین نفری باشید که راجب این محصول نظر میدهید!</p>
-                            )}
+                {counts.length > 0 && (
+                  <dl className="mt-6 space-y-2">
+                    {counts.map((count) => (
+                      <div key={count.rating} className="flex items-center gap-2 text-sm">
+                        <span className="w-3 font-medium text-slate-700">
+                          {count.rating}
+                        </span>
+                        <StarIcon className="size-4 shrink-0 text-yellow-400" />
+                        <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
+                          <div
+                            className="absolute inset-y-0 right-0 rounded-full bg-yellow-400"
+                            style={{
+                              width: `${totalCount ? (count.count / totalCount) * 100 : 0}%`,
+                            }}
+                          />
                         </div>
-                    </div>
-                </div>
+                        <span className="w-8 text-left text-xs tabular-nums text-slate-500">
+                          {totalCount
+                            ? Math.round((count.count / totalCount) * 100)
+                            : 0}
+                          %
+                        </span>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </div>
+
+              <div className="mt-6 rounded-2xl border border-dashed border-[#3E4095]/20 bg-[#3E4095]/5 p-5">
+                <h3 className="font-YekanBakh-ExtraBold text-sm text-slate-800">
+                  نظر خود را بنویسید
+                </h3>
+                <p className="mt-1 text-xs leading-6 text-slate-500">
+                  اگر این محصول را خریداری کرده‌اید، تجربه خود را با دیگران به
+                  اشتراک بگذارید.
+                </p>
+
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    className="mt-4 w-full rounded-xl bg-[#3E4095] py-3 text-sm font-bold text-white transition hover:bg-[#2d2f6e]"
+                  >
+                    ارسال نظر
+                  </button>
+                ) : (
+                  <Link
+                    to="/auth/login"
+                    className="mt-4 block w-full rounded-xl border border-[#3E4095]/30 py-3 text-center text-sm font-bold text-[#3E4095] transition hover:bg-[#3E4095]/10"
+                  >
+                    برای ارسال نظر وارد شوید
+                  </Link>
+                )}
+              </div>
             </div>
-            <WriteComment open={open} setOpen={setOpen} id={id} />
+
+            {/* Reviews list */}
+            <div className="lg:col-span-8">
+              {published.length > 0 ? (
+                <div className="divide-y divide-slate-100">
+                  {published.map((review) => (
+                    <article key={review.id} className="py-6 first:pt-0 last:pb-0">
+                      <div className="flex items-start gap-4">
+                        <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#3E4095] text-sm font-bold text-white">
+                          {review.user?.first_name?.charAt(0) ?? "?"}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h4 className="font-YekanBakh-ExtraBold text-sm text-slate-800">
+                              {review.user?.first_name} {review.user?.last_name}
+                            </h4>
+                            <StarRating value={review.rate} size="h-4 w-4" />
+                          </div>
+                          <p className="mt-3 text-sm leading-7 text-slate-600">
+                            {review.body}
+                          </p>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-16 text-center">
+                  <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-slate-100 text-3xl">
+                    💬
+                  </div>
+                  <p className="font-YekanBakh-ExtraBold text-slate-600">
+                    هنوز نظری ثبت نشده
+                  </p>
+                  <p className="mt-1 text-sm text-slate-500">
+                    اولین نفری باشید که درباره این محصول نظر می‌دهد
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-    )
+      </div>
+
+      <WriteComment open={open} setOpen={setOpen} id={id} />
+    </section>
+  );
 }

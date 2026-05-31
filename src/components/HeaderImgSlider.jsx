@@ -24,7 +24,7 @@ export default function HeaderImgSilder() {
             <img
               className="rounded-b-3xl w-full"
               style={{ height: '500px' }}
-              src="assets/images/new-img/logo2.jpg"
+              src="assets/images/new-img/banner.png"
               alt="Logo 2"
             />
           </SwiperSlide>

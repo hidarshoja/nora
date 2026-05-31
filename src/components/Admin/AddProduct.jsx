@@ -1,262 +1,231 @@
 import { useState } from "react";
+import { HiPhoto, HiXMark } from "react-icons/hi2";
 import { handleToast } from "../../utils/message";
-import { getFormData } from '../../utils/form-data'
+import { getFormData } from "../../utils/form-data";
 import { transformedErrors } from "../../utils";
 import useGet from "../../hooks/useGet";
 import usePost from "../../hooks/usePost";
 import { handleImageChange } from "../../utils/image-lib";
-import { carManufacturers, carPartsMaterials, iranianCars } from "../../constant/cars-data";
+import { carManufacturers, iranianCars } from "../../constant/cars-data";
 
+const inputClass =
+  "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#3E4095] focus:ring-2 focus:ring-[#3E4095]/20";
 
-const AddProduct = () => {
-  const [images, setImages] = useState([])
-  const [errors, setErrors] = useState(null)
-  const [suggestion, setSuggestion] = useState('inactive')
+const selectClass =
+  "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-[#3E4095] focus:ring-2 focus:ring-[#3E4095]/20";
 
-  const { data: categories, isLoading } = useGet(['category'], '/category')
-  const { mutateAsync, isPending } = usePost('/product', ['product'])
+function FormField({ label, error, children }) {
+  return (
+    <div className="mb-4">
+      <label className="mb-1.5 block text-sm font-medium text-slate-700">
+        {label}
+      </label>
+      {children}
+      {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+    </div>
+  );
+}
 
-  // ! select multy image
+function FormSkeleton() {
+  return (
+    <div className="animate-pulse rounded-2xl border border-slate-100 bg-white p-6">
+      <div className="h-96 rounded-xl bg-slate-200" />
+    </div>
+  );
+}
+
+export default function AddProduct() {
+  const [images, setImages] = useState([]);
+  const [errors, setErrors] = useState(null);
+  const [suggestion, setSuggestion] = useState("inactive");
+
+  const { data: categories, isLoading } = useGet(["category"], "/category");
+  const { mutateAsync, isPending } = usePost("/product", ["product"]);
+
   const handleImageUpload = (e) => {
-    const files = e.target.files[0];
+    const file = e.target.files[0];
+    if (!file) return;
 
-    if (images?.length > 5) {
-      handleToast("error", "حداکثر می‌توانید 5 عکس اضافه کنید.");
+    if (images.length >= 5) {
+      handleToast("error", "حداکثر می‌توانید ۵ عکس اضافه کنید.");
       return;
     }
 
-    setImages((prev) => ([
-      ...prev,
-      files,
-    ]));
+    setImages((prev) => [...prev, file]);
+    e.target.value = "";
   };
 
-  // ! remove image
   const handleRemoveImage = (index) => {
     setImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // ! add new product
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const hashedImaged = await handleImageChange(images)
+    const hashedImaged = await handleImageChange(images);
 
-    if (hashedImaged.length === 0) return
-
-    try {
-      let body = {
-        ...getFormData(e.target),
-        images: hashedImaged,
-        suggestion
-      }
-
-      if (Number(body?.price) < Number(body?.price_with_off)) {
-        handleToast('error', 'قیمت تخفیف‌دار نباید بیشتر از قیمت اصلی باشد')
-        return
-      }
-
-      await mutateAsync(body)
-
-      handleToast('success', 'محصول با موفقیت اضافه شد')
-      document.querySelector('form').reset();
-
-      setInterval(() => {
-        // setImages([])
-        setErrors(null)
-      }, 2000)
-
-
-    } catch (error) {
-      console.log(error)
-      if (error.response.data?.errors) setErrors(transformedErrors(error?.response?.data?.errors))
-    } finally {
-      // if (!isError) {
-      //   setImages([])
-      //   setErrors(null)
-      // }
+    if (hashedImaged.length === 0) {
+      handleToast("error", "حداقل یک تصویر انتخاب کنید");
+      return;
     }
 
+    try {
+      const body = {
+        ...getFormData(e.target),
+        images: hashedImaged,
+        suggestion,
+      };
 
+      if (Number(body?.price) < Number(body?.price_with_off)) {
+        handleToast("error", "قیمت تخفیف‌دار نباید بیشتر از قیمت اصلی باشد");
+        return;
+      }
+
+      await mutateAsync(body);
+      handleToast("success", "محصول با موفقیت اضافه شد");
+      e.target.reset();
+      setImages([]);
+      setErrors(null);
+    } catch (error) {
+      if (error.response?.data?.errors) {
+        setErrors(transformedErrors(error.response.data.errors));
+      }
+    }
   };
 
-  if (isLoading) {
-    return <p>Loading...</p>
-  }
+  if (isLoading) return <FormSkeleton />;
 
   return (
-    <form onSubmit={handleSubmit}>
-      <input
-        type="file"
-        multiple
-        accept="image/*"
-        onChange={handleImageUpload}
-        name="images"
-        className="block w-full p-2 mb-2 border"
-      />
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6"
+    >
+      <h2 className="font-YekanBakh-ExtraBold text-lg text-slate-800">
+        افزودن محصول جدید
+      </h2>
+      <p className="mt-1 text-sm text-slate-500">
+        اطلاعات محصول را تکمیل و تصاویر را آپلود کنید
+      </p>
 
-
-      <div className="flex flex-wrap gap-2 mb-2">
-        {images?.map((image, index) => (
-          <div key={index} className="relative">
-            <img
-              src={URL.createObjectURL(image)}
-              alt={`Uploaded ${index + 1}`}
-              className="w-20 h-20 object-cover rounded border"
+      <div className="mt-6">
+        <FormField label="تصاویر محصول (حداکثر ۵)" error={errors?.images?.[0]}>
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 transition hover:border-[#3E4095]/30 hover:bg-[#3E4095]/5">
+            <HiPhoto className="size-8 text-slate-400" />
+            <span className="mt-2 text-sm text-slate-500">
+              کلیک کنید یا تصویر را بکشید
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="hidden"
             />
-            <button
-              onClick={() => handleRemoveImage(index)}
-              className="absolute top-0 right-0 bg-red-500 text-white rounded-full px-2"
-            >
-              ×
-            </button>
+          </label>
+        </FormField>
+
+        {images.length > 0 && (
+          <div className="mb-6 flex flex-wrap gap-3">
+            {images.map((image, index) => (
+              <div key={index} className="relative">
+                <img
+                  src={URL.createObjectURL(image)}
+                  alt={`preview-${index + 1}`}
+                  className="size-20 rounded-xl border border-slate-200 object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleRemoveImage(index)}
+                  className="absolute -left-2 -top-2 flex size-6 items-center justify-center rounded-full bg-red-500 text-white shadow-sm"
+                >
+                  <HiXMark className="size-3.5" />
+                </button>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="flex sm:flex-row flex-col gap-2">
-        <div className="w-full sm:w-1/2">
-          <input
-            type="text"
-            name="name"
-            placeholder="نام محصول"
-            className="block w-full p-2 mb-2 border"
-          />
-          <p className="text-red-600 mb-3 text-sm">{errors?.name ? errors?.name[0] : ""}</p>
-        </div>
-
-        <div className="w-full sm:w-1/2">
-          <input
-            type="number"
-            name="amount"
-            placeholder="تعداد محصول موجود"
-            className="block w-full p-2 mb-2 border"
-          />
-          <p className="text-red-600 mb-3 text-sm">{errors?.amount ? errors?.amount[0] : ""}</p>
-        </div>
+        )}
       </div>
 
-
-      <div className="flex sm:flex-row flex-col gap-2">
-        <div className="w-full sm:w-1/2">
-          <input
-            type="number"
-            name="price"
-            placeholder="قیمت اصلی"
-            className="block w-full p-2 mb-2 border"
-          />
-          <p className="text-red-600 mb-3 text-sm">{errors?.price ? errors?.price[0] : ""}</p>
-        </div>
-        <div className="w-full sm:w-1/2">
-          <input
-            type="number"
-            name="price_with_off"
-            placeholder="قیمت تخفیف‌دار"
-            className="block w-full p-2 mb-2 border"
-          />
-          <p className="text-red-600 mb-3 text-sm">{errors?.price_with_off ? errors?.price_with_off[0] : ""}</p>
-        </div>
-
-      </div>
-
-      <div className="flex sm:flex-row flex-col gap-2">
-        <div className="w-full sm:w-1/2">
-          <select
-            name="category_id"
-            className="block w-full p-2 mb-2 border text-gray-600"
-          >
-            <option value="">انتخاب دسته بندی</option>
-            {categories?.data && categories?.data.map((category) => (
+      <div className="grid gap-x-4 sm:grid-cols-2">
+        <FormField label="نام محصول" error={errors?.name?.[0]}>
+          <input type="text" name="name" className={inputClass} />
+        </FormField>
+        <FormField label="تعداد موجود" error={errors?.amount?.[0]}>
+          <input type="number" name="amount" className={inputClass} />
+        </FormField>
+        <FormField label="قیمت اصلی (تومان)" error={errors?.price?.[0]}>
+          <input type="number" name="price" className={inputClass} />
+        </FormField>
+        <FormField
+          label="قیمت تخفیف‌دار (تومان)"
+          error={errors?.price_with_off?.[0]}
+        >
+          <input type="number" name="price_with_off" className={inputClass} />
+        </FormField>
+        <FormField label="دسته‌بندی" error={errors?.category_id?.[0]}>
+          <select name="category_id" className={selectClass} defaultValue="">
+            <option value="">انتخاب دسته‌بندی</option>
+            {categories?.data?.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
               </option>
             ))}
           </select>
-          <p className="text-red-600 mb-3 text-sm">{errors?.category_id ? errors?.category_id[0] : ""}</p>
-        </div>
-
-        <div className="w-full sm:w-1/2">
-          <select
-            name="machine"
-            className="block w-full p-2 mb-2 border text-gray-600"
-          >
+        </FormField>
+        <FormField label="نوع خودرو" error={errors?.machine?.[0]}>
+          <select name="machine" className={selectClass} defaultValue="">
             <option value="">انتخاب نوع خودرو</option>
-            {iranianCars && iranianCars.map((cars) => (
-              <option key={cars} value={cars}>
-                {cars}
+            {iranianCars.map((car) => (
+              <option key={car} value={car}>
+                {car}
               </option>
             ))}
           </select>
-          <p className="text-red-600 mb-3 text-sm">{errors?.machine ? errors?.machine[0] : ""}</p>
-        </div>
-      </div>
-
-
-      <div className="flex sm:flex-row flex-col gap-2">
-        <div className="w-full sm:w-1/2">
-          <select
-            name="brand"
-            className="block w-full p-2 mb-2 border text-gray-600"
-          >
-            <option value="">نوع محصول</option>
-            {carManufacturers && carManufacturers.map((cars) => (
-              <option key={cars} value={cars}>
-                {cars}
+        </FormField>
+        <FormField label="نوع محصول" error={errors?.brand?.[0]}>
+          <select name="brand" className={selectClass} defaultValue="">
+            <option value="">انتخاب نوع محصول</option>
+            {carManufacturers.map((brand) => (
+              <option key={brand} value={brand}>
+                {brand}
               </option>
             ))}
           </select>
-          <p className="text-red-600 mb-3 text-sm">{errors?.brand ? errors?.brand[0] : ""}</p>
-        </div>
-        <div className="w-full sm:w-1/2">
-          {/* <select
-            name="material"
-            className="block w-full p-2 mb-2 border text-gray-600"
-          >
-            <option value="">جنس محصول</option>
-            {carPartsMaterials && carPartsMaterials.map((cars) => (
-              <option key={cars} value={cars}>
-                {cars}
-              </option>
-            ))}
-          </select> */}
-          <input
-            type="text"
-            name="material"
-            placeholder="برند محصول"
-            className="block w-full p-2 mb-2 border"
-          />
-          <p className="text-red-600 mb-3 text-sm">{errors?.material ? errors?.material[0] : ""}</p>
-        </div>
+        </FormField>
+        <FormField label="برند محصول" error={errors?.material?.[0]}>
+          <input type="text" name="material" className={inputClass} />
+        </FormField>
       </div>
-      <div className="w-full">
+
+      <FormField label="توضیحات" error={errors?.description?.[0]}>
         <textarea
           name="description"
-          placeholder="توضیحات محصول را وارد کنید"
-          className="block w-full p-2 mb-2 border"
-        >
+          rows={4}
+          className={`${inputClass} resize-none`}
+          placeholder="توضیحات محصول..."
+        />
+      </FormField>
 
-        </textarea>
-        <p className="text-red-600 mb-3 text-sm">{errors?.description ? errors?.description[0] : ""}</p>
-      </div>
+      <label className="mb-6 flex cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          checked={suggestion === "active"}
+          onChange={() =>
+            setSuggestion(suggestion === "inactive" ? "active" : "inactive")
+          }
+          className="size-4 rounded border-slate-300 text-[#3E4095] focus:ring-[#3E4095]/20"
+        />
+        <span className="text-sm text-slate-700">این محصول را پیشنهاد می‌کنید؟</span>
+      </label>
 
-      <div class="flex h-6 shrink-0 items-center my-4 gap-3">
-        <div class="group grid size-4 grid-cols-1">
-          <input id="comments" aria-describedby="comments-description" name="comments" type="checkbox" class="col-start-1 row-start-1 appearance-none rounded border border-gray-300 bg-white checked:border-indigo-600 checked:bg-indigo-600 indeterminate:border-indigo-600 indeterminate:bg-indigo-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:border-gray-300 disabled:bg-gray-100 disabled:checked:bg-gray-100 forced-colors:appearance-auto"
-            onChange={() => setSuggestion(suggestion === 'inactive' ? 'active' : 'inactive')} />
-
-          <svg class="pointer-events-none col-start-1 row-start-1 size-3.5 self-center justify-self-center stroke-white group-has-[:disabled]:stroke-gray-950/25" viewBox="0 0 14 14" fill="none">
-            <path class="opacity-0 group-has-[:checked]:opacity-100" d="M3 8L6 11L11 3.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            <path class="opacity-0 group-has-[:indeterminate]:opacity-100" d="M3 7H11" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </div>
-        <span>این محصول را پیشنهاد میکنید؟</span>
-      </div>
       <button
-        className="bg-green-500 text-white px-4 py-2 rounded"
+        type="submit"
         disabled={isPending}
+        className="flex items-center justify-center gap-2 rounded-xl bg-[#3E4095] px-8 py-3 text-sm font-bold text-white transition hover:bg-[#2d2f6e] disabled:opacity-70"
       >
-        {isPending ? 'در حال اضافه کردن...' : 'اضافه کردن'}
+        {isPending && (
+          <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+        )}
+        {isPending ? "در حال افزودن..." : "افزودن محصول"}
       </button>
     </form>
   );
-};
-
-export default AddProduct;
+}

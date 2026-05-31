@@ -1,212 +1,225 @@
-// import React from 'react';
-// import { Navigation, Pagination, Scrollbar, A11y } from 'swiper/modules';
-// import { Swiper, SwiperSlide } from 'swiper/react';
-// import 'swiper/css';
-// import 'swiper/css/navigation';
-// import 'swiper/css/pagination';
-// import 'swiper/css/scrollbar';
-// import useGet from '../hooks/useGet';
-// import { Link } from 'react-router-dom';
-// import useCart from '../hooks/useCart';
+import { useRef } from "react";
+import { Navigation, A11y } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Link } from "react-router-dom";
+import {
+  HiChevronLeft,
+  HiChevronRight,
+  HiStar,
+  HiOutlineShoppingBag,
+} from "react-icons/hi2";
+import useGet from "../hooks/useGet";
+import useCart from "../hooks/useCart";
 
-// const ProductCarousel = () => {
-//   const { data, isLoading } = useGet(['product-suggestion'], '/product?mode=suggestion')
-//   const {addToCart} = useCart()
-  
-//   if (isLoading) {
-//     return <div>Loading ...</div>
-//   }
- 
+import "swiper/css";
+import "swiper/css/navigation";
 
-//   return (
-//     <section className="my-14 px-4">
-//       <div className="container mx-auto max-w-screen-xl">
-//         <div className="text-center mb-8">
-//           <h2 className="font-YekanBakh-ExtraBlack text-3xl">پیشنهاد های نورا پارت</h2>
-//         </div>
-//         <Swiper
-//           navigation={false}
-//           modules={[Navigation, Pagination, Scrollbar, A11y]}
-//           spaceBetween={20}
-//           slidesPerView={4}
-//           pagination={false}
-//           breakpoints={{
-//             320: {
-//               slidesPerView: 1,
-//             },
-//             768: {
-//               slidesPerView: 2,
-//             },
-//             1024: {
-//               slidesPerView: 3,
-//             },
-//           }}
-//         >
-//           {data.data.map((product, index) => (
-//             <SwiperSlide key={index}>
-//               <div className="bg-white rounded-3xl leading-10 p-4">
-//                 <Link to={`/shop/${product?.slug}`} className="flex flex-col items-center justify-center">
-//                   <img className="mb-4 h-64" src={product.images[0] ? `${import.meta.env.VITE_API_BASE_URL}${product.images[0].image_url}` : ''} alt={product.title} />
-//                 </Link>
-//                 <div className="text-center">
-//                   <Link to={`/shop/${product?.slug}`}>
-//                     <h3 className="font-YekanBakh-ExtraBold text-base">{product.name}</h3>
-//                   </Link>
-//                   {product?.price_with_off ? (
-//                     <div className="flex justify-center gap-4 text-base mt-4">
-//                       <span className="line-through">{new Intl.NumberFormat('fa-IR').format(product.price)} تومان</span>
-//                       <span className="text-yellow-500">{new Intl.NumberFormat('fa-IR').format(product.price_with_off)} تومان</span>
-//                     </div>
-//                   ) : (
-//                     <div className="flex justify-center gap-4 text-base mt-4">
-//                       <span className="">{new Intl.NumberFormat('fa-IR').format(product.price)} تومان</span>
-//                     </div>
-//                   )}
-//                   <div className="flex justify-center gap-2 items-center mt-4">
-//           {product?.amount > 0 ? (
-//             <button onClick={()=>addToCart(product)} className="bg-yellow-500 p-2 text-white rounded-lg" href={product.link}>
-//                       <svg
-//                         xmlns="http://www.w3.org/2000/svg"
-//                         fill="none"
-//                         viewBox="0 0 24 24"
-//                         strokeWidth="1.5"
-//                         stroke="currentColor"
-//                         className="w-6 h-6"
-//                       >
-//                         <path
-//                           strokeLinecap="round"
-//                           strokeLinejoin="round"
-//                           d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"
-//                         />
-//                       </svg>
-//                     </button>
-//           ): (
-//             <p className='text-red-500'>ناموجود</p>
-//           )}
-                    
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
-//                   </div>
-//                 </div>
-//               </div>
-//             </SwiperSlide>
-//           ))}
-//         </Swiper>
-//       </div>
-//     </section>
-//   );
-// };
+function formatPrice(value) {
+  return `${new Intl.NumberFormat("fa-IR").format(value)} تومان`;
+}
 
-// export default ProductCarousel;
+function SectionHeader() {
+  return (
+    <div className="mb-10 text-center">
+      <span className="mb-3 inline-block rounded-full bg-[#3E4095]/10 px-4 py-1.5 text-sm font-medium text-[#3E4095]">
+        پیشنهاد ویژه
+      </span>
+      <h2 className="font-YekanBakh-ExtraBlack text-2xl text-slate-800 sm:text-3xl">
+        پیشنهادهای نوراپارت
+      </h2>
+      <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+        قطعاتی که تیم نوراپارت برای خودروی شما پیشنهاد می‌دهد
+      </p>
+      <div className="mx-auto mt-4 h-1 w-14 rounded-full bg-yellow-400" />
+    </div>
+  );
+}
 
+function ProductSkeleton() {
+  return (
+    <div className="animate-pulse rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+      <div className="mb-4 h-44 rounded-xl bg-slate-200" />
+      <div className="mx-auto mb-2 h-4 w-3/4 rounded-full bg-slate-200" />
+      <div className="mx-auto h-4 w-1/2 rounded-full bg-slate-200" />
+    </div>
+  );
+}
 
-// تم دوم
+function ProductCard({ product, addToCart }) {
+  const imageSrc = product.images?.[0]
+    ? `${API_BASE}${product.images[0].image_url}`
+    : null;
+  const inStock = product.amount > 0;
+  const hasDiscount = Boolean(product.price_with_off);
 
+  return (
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-[#3E4095]/20 hover:shadow-xl hover:shadow-[#3E4095]/10">
+      <Link
+        to={`/shop/${product.slug}`}
+        className="relative flex flex-1 flex-col p-5 outline-none"
+      >
+        <span className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-full bg-yellow-400 px-2.5 py-1 text-xs font-bold text-[#3E4095] shadow-sm">
+          <HiStar className="size-3.5" />
+          پیشنهاد
+        </span>
 
-import React from 'react';
-import { Navigation, Pagination, Scrollbar, A11y } from 'swiper/modules';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import 'swiper/css';
-import 'swiper/css/navigation';
-import 'swiper/css/pagination';
-import 'swiper/css/scrollbar';
-import useGet from '../hooks/useGet';
-import { Link } from 'react-router-dom';
-import useCart from '../hooks/useCart';
+        <div className="mb-4 flex h-44 items-center justify-center overflow-hidden rounded-xl bg-slate-50 p-3">
+          {imageSrc ? (
+            <img
+              src={imageSrc}
+              alt={product.name}
+              className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex size-20 items-center justify-center rounded-full bg-gradient-to-br from-[#3E4095] to-[#2d2f6e] text-xl font-bold text-white">
+              {product.name?.charAt(0) ?? "?"}
+            </div>
+          )}
+        </div>
 
-const ProductCarousel = () => {
-  const { data, isLoading } = useGet(['product-suggestion'], '/product?mode=suggestion');
+        <h3 className="font-YekanBakh-ExtraBold line-clamp-2 min-h-[3rem] text-base text-slate-800 transition-colors group-hover:text-[#3E4095]">
+          {product.name}
+        </h3>
+
+        <div className="mt-3">
+          {hasDiscount ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-bold text-yellow-600">
+                {formatPrice(product.price_with_off)}
+              </span>
+              <span className="text-xs text-slate-400 line-through">
+                {formatPrice(product.price)}
+              </span>
+            </div>
+          ) : (
+            <span className="text-sm font-bold text-slate-700">
+              {formatPrice(product.price)}
+            </span>
+          )}
+        </div>
+      </Link>
+
+      <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-5 py-3">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+            inStock
+              ? "bg-emerald-50 text-emerald-600"
+              : "bg-red-50 text-red-500"
+          }`}
+        >
+          <span
+            className={`size-1.5 rounded-full ${inStock ? "bg-emerald-500" : "bg-red-500"}`}
+          />
+          {inStock ? "موجود" : "ناموجود"}
+        </span>
+
+        {inStock ? (
+          <button
+            type="button"
+            onClick={() => addToCart(product)}
+            aria-label={`افزودن ${product.name} به سبد خرید`}
+            className="flex size-9 items-center justify-center rounded-full bg-yellow-400 text-[#3E4095] shadow-sm transition hover:bg-yellow-300 active:scale-95"
+          >
+            <HiOutlineShoppingBag className="size-4" />
+          </button>
+        ) : (
+          <span className="text-xs font-medium text-slate-400">—</span>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export default function ProductCarousel() {
   const { addToCart } = useCart();
+  const { data, isLoading } = useGet(
+    ["product-suggestion"],
+    "/product?mode=suggestion"
+  );
+  const prevRef = useRef(null);
+  const nextRef = useRef(null);
 
-  if (isLoading) {
-    return <div>Loading ...</div>;
-  }
+  const productList = data?.data ?? [];
 
   return (
     <section className="my-14 px-4">
       <div className="container mx-auto max-w-screen-xl">
-        <div className="text-center mb-8">
-          <h2 className="font-YekanBakh-ExtraBlack text-3xl">پیشنهاد های نورا پارت</h2>
-        </div>
-        <Swiper
-          navigation={false}
-          modules={[Navigation, Pagination, Scrollbar, A11y]}
-          spaceBetween={20}
-          slidesPerView={4}
-          pagination={false}
-          breakpoints={{
-            320: { slidesPerView: 1 },
-            768: { slidesPerView: 2 },
-            1024: { slidesPerView: 3 },
-          }}
-        >
-          {data.data.map((product, index) => (
-            <SwiperSlide key={index}>
-              {/* کارت با گرادینت، حاشیه رنگی پایین، سایه و انیمیشن هاور */}
-              <div className="bg-gradient-to-b from-blue-50 to-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border-b-4 border-blue-400 p-5 h-full flex flex-col">
-                <Link to={`/shop/${product?.slug}`} className="flex flex-col items-center justify-center">
-                  <img
-                    className="mb-4 h-48 w-full object-contain rounded-xl border-2 border-blue-200 p-2 transition-transform duration-300 hover:scale-105"
-                    src={
-                      product.images[0]
-                        ? `${import.meta.env.VITE_API_BASE_URL}${product.images[0].image_url}`
-                        : ''
-                    }
-                    alt={product.title}
-                  />
-                </Link>
-                <div className="text-center flex-1">
-                  <Link to={`/shop/${product?.slug}`}>
-                    <h3 className="font-YekanBakh-ExtraBold text-lg text-gray-800 hover:text-blue-600 transition-colors">
-                      {product.name}
-                    </h3>
-                  </Link>
-                  {product?.price_with_off ? (
-                    <div className="flex justify-center gap-3 text-base mt-3">
-                      <span className="line-through text-gray-400">
-                        {new Intl.NumberFormat('fa-IR').format(product.price)} تومان
-                      </span>
-                      <span className="text-yellow-600 font-bold">
-                        {new Intl.NumberFormat('fa-IR').format(product.price_with_off)} تومان
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="text-gray-700 font-semibold mt-3">
-                      {new Intl.NumberFormat('fa-IR').format(product.price)} تومان
-                    </div>
-                  )}
-                  <div className="flex justify-center gap-2 items-center mt-4">
-                    {product?.amount > 0 ? (
-                      <button
-                        onClick={() => addToCart(product)}
-                        className="bg-yellow-500 hover:bg-yellow-600 transition-colors p-2 text-white rounded-full shadow-md hover:shadow-lg"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth="1.5"
-                          stroke="currentColor"
-                          className="w-6 h-6"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"
-                          />
-                        </svg>
-                      </button>
-                    ) : (
-                      <p className="text-red-500 font-bold">ناموجود</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </SwiperSlide>
-          ))}
-        </Swiper>
+        <SectionHeader />
+
+        {isLoading ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <ProductSkeleton key={i} />
+            ))}
+          </div>
+        ) : productList.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 py-16 text-center">
+            <p className="font-YekanBakh-ExtraBold text-lg text-slate-600">
+              پیشنهادی برای نمایش وجود ندارد
+            </p>
+            <Link
+              to="/shop"
+              className="mt-4 inline-block rounded-full bg-[#3E4095] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#2d2f6e]"
+            >
+              مشاهده فروشگاه
+            </Link>
+          </div>
+        ) : (
+          <div className="relative">
+            <button
+              ref={prevRef}
+              type="button"
+              aria-label="محصول قبلی"
+              className="absolute -right-3 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-[#3E4095] shadow-md transition hover:border-[#3E4095]/30 hover:bg-[#3E4095] hover:text-white lg:flex"
+            >
+              <HiChevronRight className="size-5" />
+            </button>
+            <button
+              ref={nextRef}
+              type="button"
+              aria-label="محصول بعدی"
+              className="absolute -left-3 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-[#3E4095] shadow-md transition hover:border-[#3E4095]/30 hover:bg-[#3E4095] hover:text-white lg:flex"
+            >
+              <HiChevronLeft className="size-5" />
+            </button>
+
+            <Swiper
+              modules={[Navigation, A11y]}
+              spaceBetween={16}
+              slidesPerView={1}
+              grabCursor
+              breakpoints={{
+                480: { slidesPerView: 1, spaceBetween: 16 },
+                640: { slidesPerView: 2, spaceBetween: 20 },
+                1024: { slidesPerView: 3, spaceBetween: 24 },
+              }}
+              navigation={{
+                prevEl: prevRef.current,
+                nextEl: nextRef.current,
+              }}
+              onBeforeInit={(swiper) => {
+                swiper.params.navigation.prevEl = prevRef.current;
+                swiper.params.navigation.nextEl = nextRef.current;
+              }}
+              onInit={(swiper) => {
+                swiper.params.navigation.prevEl = prevRef.current;
+                swiper.params.navigation.nextEl = nextRef.current;
+                swiper.navigation.init();
+                swiper.navigation.update();
+              }}
+            >
+              {productList.map((product) => (
+                <SwiperSlide key={product.id ?? product.slug} className="h-auto py-1">
+                  <ProductCard product={product} addToCart={addToCart} />
+                </SwiperSlide>
+              ))}
+            </Swiper>
+          </div>
+        )}
       </div>
     </section>
   );
-};
-
-export default ProductCarousel;
+}
