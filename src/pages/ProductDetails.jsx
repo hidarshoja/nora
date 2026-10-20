@@ -92,7 +92,8 @@ export default function ProductDetails() {
   }
 
   const inStock = item.amount > 0;
-  const hasDiscount = Boolean(item.price_with_off);
+  const callForPrice = item.call_for_price === "active";
+  const hasDiscount = !callForPrice && Boolean(item.price_with_off);
   const discountPercent = hasDiscount
     ? Math.round(((item.price - item.price_with_off) / item.price) * 100)
     : 0;
@@ -220,6 +221,9 @@ export default function ProductDetails() {
                       {discountPercent}% تخفیف
                     </span>
                   )}
+                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+                    {item.product_type === "group" ? "فروش گروهی" : "فروش تکی"}
+                  </span>
                 </div>
 
                 <h1 className="font-YekanBakh-ExtraBlack text-2xl text-slate-800 sm:text-3xl">
@@ -265,7 +269,11 @@ export default function ProductDetails() {
                 )}
 
                 <div className="mt-6 border-t border-slate-100 pt-6">
-                  {hasDiscount ? (
+                  {callForPrice ? (
+                    <span className="font-YekanBakh-ExtraBlack text-2xl text-[#3E4095]">
+                      تماس برای قیمت
+                    </span>
+                  ) : hasDiscount ? (
                     <div className="flex flex-wrap items-end gap-3">
                       <span className="font-YekanBakh-ExtraBlack text-2xl text-yellow-600">
                         {formatPrice(item.price_with_off)}
@@ -281,15 +289,25 @@ export default function ProductDetails() {
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => addToCart(item)}
-                  disabled={!inStock}
-                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#3E4095] py-3.5 text-sm font-bold text-white transition hover:bg-[#2d2f6e] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-300"
-                >
-                  <HiOutlineShoppingBag className="size-5" />
-                  {inStock ? "افزودن به سبد خرید" : "ناموجود"}
-                </button>
+                {callForPrice ? (
+                  <Link
+                    to="/contact"
+                    className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#3E4095] py-3.5 text-sm font-bold text-white transition hover:bg-[#2d2f6e] active:scale-[0.98]"
+                  >
+                    <HiChatBubbleLeftRight className="size-5" />
+                    تماس برای استعلام قیمت
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => addToCart(item)}
+                    disabled={!inStock}
+                    className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#3E4095] py-3.5 text-sm font-bold text-white transition hover:bg-[#2d2f6e] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-300"
+                  >
+                    <HiOutlineShoppingBag className="size-5" />
+                    {inStock ? "افزودن به سبد خرید" : "ناموجود"}
+                  </button>
+                )}
               </div>
             </div>
           </div>

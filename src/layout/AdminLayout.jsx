@@ -6,7 +6,6 @@ import { Navigate, Outlet } from "react-router-dom";
 import { userProfile } from "../stores/store";
 import { useAtomValue, useSetAtom } from "jotai";
 import { checkAuth } from "../utils/auth";
-import { Toaster } from "react-hot-toast";
 
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -57,8 +56,6 @@ export default function AdminLayout() {
           </div>
         </main>
       </div>
-
-      <Toaster position="top-left" reverseOrder={false} />
     </div>
   );
 }

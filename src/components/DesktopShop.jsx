@@ -135,7 +135,8 @@ function ProductCard({ product, addToCart }) {
     ? `${API_BASE}${product.images[0].image_url}`
     : null;
   const inStock = product.amount > 0;
-  const hasDiscount = Boolean(product.price_with_off);
+  const callForPrice = product.call_for_price === "active";
+  const hasDiscount = !callForPrice && Boolean(product.price_with_off);
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-[#3E4095]/20 hover:shadow-xl hover:shadow-[#3E4095]/10">
@@ -143,11 +144,16 @@ function ProductCard({ product, addToCart }) {
         to={`/shop/${product.slug}`}
         className="relative flex flex-1 flex-col p-5 outline-none"
       >
-        {product.categories?.name && (
-          <span className="absolute right-4 top-4 z-10 rounded-full bg-[#3E4095]/10 px-2.5 py-1 text-[11px] font-medium text-[#3E4095]">
-            {product.categories.name}
+        <div className="absolute right-4 top-4 z-10 flex flex-wrap gap-1">
+          {product.categories?.name && (
+            <span className="rounded-full bg-[#3E4095]/10 px-2.5 py-1 text-[11px] font-medium text-[#3E4095]">
+              {product.categories.name}
+            </span>
+          )}
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
+            {product.product_type === "group" ? "گروهی" : "تکی"}
           </span>
-        )}
+        </div>
 
         <div className="mb-4 flex h-44 items-center justify-center overflow-hidden rounded-xl bg-slate-50 p-3">
           {imageSrc ? (
@@ -173,7 +179,11 @@ function ProductCard({ product, addToCart }) {
         )}
 
         <div className="mt-3">
-          {hasDiscount ? (
+          {callForPrice ? (
+            <span className="text-sm font-bold text-[#3E4095]">
+              تماس برای قیمت
+            </span>
+          ) : hasDiscount ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-bold text-yellow-600">
                 {formatPrice(product.price_with_off)}
@@ -202,7 +212,14 @@ function ProductCard({ product, addToCart }) {
           {inStock ? "موجود" : "ناموجود"}
         </span>
 
-        {inStock ? (
+        {callForPrice ? (
+          <Link
+            to="/contact"
+            className="rounded-full bg-[#3E4095] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#2d2f6e]"
+          >
+            استعلام قیمت
+          </Link>
+        ) : inStock ? (
           <button
             type="button"
             onClick={() => addToCart(product)}

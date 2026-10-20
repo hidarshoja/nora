@@ -5,7 +5,6 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { userProfile } from '../stores/store';
 import { checkAuth } from '../utils/auth';
-import { Toaster } from 'react-hot-toast';
 import { CartProvider } from '../hooks/useCart';
 
 const MainLayout = () => {
@@ -36,10 +35,6 @@ const MainLayout = () => {
         </main>
         <FooterComponent />
       </CartProvider>
-      <Toaster
-        position="top-left"
-        reverseOrder={false}
-      />
     </div>
   );
 };

@@ -16,6 +16,7 @@ import { getFormData } from "../../utils/form-data";
 import useUpdate from "../../hooks/useUpdate";
 import { transformedErrors } from "../../utils";
 import { handleImageChange } from "../../utils/image-lib";
+import PriceInput from "../../components/Admin/PriceInput";
 
 const inputClass =
   "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#3E4095] focus:ring-2 focus:ring-[#3E4095]/20";
@@ -55,6 +56,11 @@ export default function EditProduct() {
   const [errors, setErrors] = useState(null);
   const [imageId, setImageId] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
+  const [callForPrice, setCallForPrice] = useState(false);
+  const [productType, setProductType] = useState("single");
+  const [price, setPrice] = useState("");
+  const [priceWithOff, setPriceWithOff] = useState("");
+  const [cooperationPrice, setCooperationPrice] = useState("");
 
   const { slug } = useParams();
 
@@ -82,6 +88,13 @@ export default function EditProduct() {
       brand: p.brand ?? "",
     });
     setSuggestion(p.suggestion ?? "inactive");
+    setCallForPrice(p.call_for_price === "active");
+    setProductType(p.product_type === "group" ? "group" : "single");
+    setPrice(p.price != null && p.price !== "0" ? String(p.price) : "");
+    setPriceWithOff(p.price_with_off != null ? String(p.price_with_off) : "");
+    setCooperationPrice(
+      p.cooperation_price != null ? String(p.cooperation_price) : ""
+    );
   }, [data]);
 
   const handleImageUpload = (e) => {
@@ -126,13 +139,34 @@ export default function EditProduct() {
       images.length > 0 ? await handleImageChange(images) : [];
     const formData = getFormData(e.target);
 
+    if (!callForPrice && (!price || Number(price) <= 0)) {
+      handleToast("error", "برای غیرفعال بودن تماس برای قیمت، قیمت اصلی الزامی است");
+      return;
+    }
+
+    if (
+      !callForPrice &&
+      priceWithOff &&
+      Number(price) < Number(priceWithOff)
+    ) {
+      handleToast("error", "قیمت تخفیف‌دار نباید بیشتر از قیمت اصلی باشد");
+      return;
+    }
+
     const body = {
       ...formData,
       images: hashedImaged,
       ...selectedProduct,
-      price_with_off:
-        formData.price_with_off !== "" ? formData.price_with_off : null,
       suggestion,
+      call_for_price: callForPrice ? "active" : "inactive",
+      product_type: productType,
+      price: callForPrice ? "0" : price,
+      price_with_off: callForPrice
+        ? null
+        : priceWithOff !== ""
+          ? priceWithOff
+          : null,
+      cooperation_price: cooperationPrice !== "" ? cooperationPrice : null,
     };
 
     try {
@@ -261,24 +295,15 @@ export default function EditProduct() {
               className={inputClass}
             />
           </FormField>
-          <FormField label="قیمت اصلی (تومان)" error={errors?.price?.[0]}>
-            <input
-              type="number"
-              name="price"
-              defaultValue={product?.price}
-              className={inputClass}
-            />
-          </FormField>
-          <FormField
-            label="قیمت تخفیف‌دار (تومان)"
-            error={errors?.price_with_off?.[0]}
-          >
-            <input
-              type="number"
-              name="price_with_off"
-              defaultValue={product?.price_with_off || ""}
-              className={inputClass}
-            />
+          <FormField label="نحوه فروش" error={errors?.product_type?.[0]}>
+            <select
+              className={selectClass}
+              value={productType}
+              onChange={(e) => setProductType(e.target.value)}
+            >
+              <option value="single">تکی</option>
+              <option value="group">گروهی</option>
+            </select>
           </FormField>
           <FormField label="دسته‌بندی" error={errors?.category_id?.[0]}>
             <select
@@ -299,6 +324,42 @@ export default function EditProduct() {
               ))}
             </select>
           </FormField>
+
+          {!callForPrice && (
+            <>
+              <FormField label="قیمت اصلی (تومان)" error={errors?.price?.[0]}>
+                <PriceInput
+                  name="price"
+                  value={price}
+                  onChange={setPrice}
+                  className={inputClass}
+                />
+              </FormField>
+              <FormField
+                label="قیمت تخفیف‌دار (تومان)"
+                error={errors?.price_with_off?.[0]}
+              >
+                <PriceInput
+                  name="price_with_off"
+                  value={priceWithOff}
+                  onChange={setPriceWithOff}
+                  className={inputClass}
+                />
+              </FormField>
+            </>
+          )}
+          <FormField
+            label="قیمت همکاری (تومان)"
+            error={errors?.cooperation_price?.[0]}
+          >
+            <PriceInput
+              name="cooperation_price"
+              value={cooperationPrice}
+              onChange={setCooperationPrice}
+              className={inputClass}
+            />
+          </FormField>
+
           <FormField label="نوع خودرو" error={errors?.machine?.[0]}>
             <select
               name="machine"
@@ -319,7 +380,7 @@ export default function EditProduct() {
               ))}
             </select>
           </FormField>
-          <FormField label="نوع محصول" error={errors?.brand?.[0]}>
+          <FormField label="گروه خودرویی" error={errors?.brand?.[0]}>
             <select
               name="brand"
               className={selectClass}
@@ -331,7 +392,7 @@ export default function EditProduct() {
                 }))
               }
             >
-              <option value="">انتخاب نوع محصول</option>
+              <option value="">انتخاب گروه خودرویی</option>
               {carManufacturers.map((brand) => (
                 <option key={brand} value={brand}>
                   {brand}
@@ -358,7 +419,19 @@ export default function EditProduct() {
           />
         </FormField>
 
-        <label className="mb-6 flex cursor-pointer items-center gap-3">
+        <div className="mb-6 space-y-3">
+        <label className="flex cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            checked={callForPrice}
+            onChange={() => setCallForPrice((prev) => !prev)}
+            className="size-4 rounded border-slate-300 text-[#3E4095] focus:ring-[#3E4095]/20"
+          />
+          <span className="text-sm text-slate-700">
+            تماس برای قیمت (به‌جای نمایش قیمت)
+          </span>
+        </label>
+        <label className="flex cursor-pointer items-center gap-3">
           <input
             type="checkbox"
             checked={suggestion === "active"}
@@ -371,6 +444,7 @@ export default function EditProduct() {
             این محصول را پیشنهاد می‌کنید؟
           </span>
         </label>
+        </div>
 
         <button
           type="submit"

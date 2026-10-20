@@ -5,7 +5,6 @@ import Header from "../components/User/HeaderUser";
 import { Navigate, Outlet } from "react-router-dom";
 import { useAtomValue, useSetAtom } from "jotai";
 import { userProfile } from "../stores/store";
-import { Toaster } from "react-hot-toast";
 import { checkAuth } from "../utils/auth";
 
 export default function UserLayout() {
@@ -58,8 +57,6 @@ export default function UserLayout() {
           </div>
         </main>
       </div>
-
-      <Toaster position="top-left" reverseOrder={false} />
     </div>
   );
 }

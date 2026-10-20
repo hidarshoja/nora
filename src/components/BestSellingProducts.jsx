@@ -46,7 +46,8 @@ function ProductCard({ product, rank }) {
     ? `${API_BASE}${product.images[0].image_url}`
     : null;
   const inStock = product.amount > 0;
-  const hasDiscount = Boolean(product.price_with_off);
+  const callForPrice = product.call_for_price === "active";
+  const hasDiscount = !callForPrice && Boolean(product.price_with_off);
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-[#3E4095]/20 hover:shadow-xl hover:shadow-[#3E4095]/10">
@@ -78,8 +79,15 @@ function ProductCard({ product, rank }) {
           {product.name}
         </h3>
 
-        <div className="mt-3">
-          {hasDiscount ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
+            {product.product_type === "group" ? "گروهی" : "تکی"}
+          </span>
+          {callForPrice ? (
+            <span className="text-sm font-bold text-[#3E4095]">
+              تماس برای قیمت
+            </span>
+          ) : hasDiscount ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-bold text-yellow-600">
                 {formatPrice(product.price_with_off)}
