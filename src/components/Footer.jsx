@@ -1,12 +1,8 @@
 import { Link } from "react-router-dom";
+import PropTypes from "prop-types";
 import { Autoplay, A11y } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
-import {
-  HiPhone,
-  HiEnvelope,
-  HiMapPin,
-  HiArrowLeft,
-} from "react-icons/hi2";
+import { HiPhone, HiEnvelope, HiMapPin, HiArrowLeft } from "react-icons/hi2";
 import useGet from "../hooks/useGet";
 
 import "swiper/css";
@@ -72,6 +68,11 @@ function FooterLink({ to, children }) {
   );
 }
 
+FooterLink.propTypes = {
+  to: PropTypes.string.isRequired,
+  children: PropTypes.node.isRequired,
+};
+
 export default function Footer() {
   const { data, isLoading } = useGet(["category"], "/category");
   const categories = data?.data ?? [];
@@ -124,7 +125,9 @@ export default function Footer() {
               {FOOTER_TAGLINE}
             </h2>
             <span className="mt-3 block h-1 w-12 rounded-full bg-yellow-400" />
-            <p className="mt-5 text-sm leading-8 text-white/70">{FOOTER_ABOUT}</p>
+            <p className="mt-5 text-sm leading-8 text-white/70">
+              {FOOTER_ABOUT}
+            </p>
             <p className="mt-4 text-sm font-medium text-white/80">
               برخی از شرکت‌هایی که نمایندگی پخش خود را به نوراپارت سپرده‌اند:
             </p>
@@ -147,7 +150,9 @@ export default function Footer() {
                   alt="نوراپارت"
                   className="size-16 rounded-full object-cover ring-2 ring-white/20"
                 />
-                <span className="font-YekanBakh-ExtraBlack text-xl">نوراپارت</span>
+                <span className="font-YekanBakh-ExtraBlack text-xl">
+                  نوراپارت
+                </span>
               </Link>
               <div className="space-y-3">
                 <a
@@ -220,17 +225,27 @@ export default function Footer() {
               </p>
               <div className="flex flex-wrap gap-4">
                 <a
-                  href="#"
-                  className="rounded-xl bg-white p-2 transition hover:shadow-lg"
-                  aria-label="نماد اعتماد الکترونیک"
+                 className="rounded-xl bg-white p-2 transition hover:shadow-lg"
+                  referrerPolicy="origin"
+                  target="_blank"
+                  href="https://trustseal.enamad.ir/?id=568522&Code=PplCPoEVNSBK5XuOGP1yOOo5cWvaWbt9"
                 >
+                  <img
+                    referrerPolicy="origin"
+                    src="https://trustseal.enamad.ir/logo.aspx?id=568522&Code=PplCPoEVNSBK5XuOGP1yOOo5cWvaWbt9"
+                    alt=""
+                    style={{ cursor: "pointer" }}
+                    code="PplCPoEVNSBK5XuOGP1yOOo5cWvaWbt9"
+                  />
+                </a>
+                {/* <a href="#" aria-label="نماد اعتماد الکترونیک">
                   <img
                     src="/assets/images/enamad_logo.png"
                     alt="نماد اعتماد الکترونیک"
                     className="h-20 w-auto object-contain"
                     loading="lazy"
                   />
-                </a>
+                </a> */}
                 <a
                   href="#"
                   className="rounded-xl bg-white p-2 transition hover:shadow-lg"
@@ -252,7 +267,9 @@ export default function Footer() {
       {/* Bottom bar */}
       <div className="border-t border-white/10 px-4 py-5">
         <div className="container mx-auto flex max-w-screen-xl flex-col items-center justify-between gap-3 text-center text-xs text-white/50 sm:flex-row sm:text-right">
-          <p>© {new Date().getFullYear()} نوراپارت — بازرگانی قطعات یدکی خودرو</p>
+          <p>
+            © {new Date().getFullYear()} نوراپارت — بازرگانی قطعات یدکی خودرو
+          </p>
           <p>تمامی حقوق محفوظ است</p>
         </div>
       </div>

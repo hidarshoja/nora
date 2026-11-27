@@ -18,6 +18,7 @@
     "jalaali-js": "^1.2.7",
     "jotai": "^2.10.4",
     "moment-jalaali": "^0.10.4",
+    "prop-types": "^15.8.1",
     "react": "^18.3.1",
     "react-cache-buster": "^0.1.8",
     "react-chartjs-2": "^5.2.0",
