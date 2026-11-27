@@ -27,7 +27,12 @@ function StarRating({ value, size = "h-5 w-5" }) {
   );
 }
 
-export default function ProductComment({ comments = [], id, reviews }) {
+export default function ProductComment({
+  comments = [],
+  id,
+  reviews,
+  embedded = false,
+}) {
   const [open, setOpen] = useState(false);
   const user = useAtomValue(userProfile);
 
@@ -36,20 +41,8 @@ export default function ProductComment({ comments = [], id, reviews }) {
   const totalCount = reviews?.totalCount ?? 0;
   const counts = reviews?.counts ?? [];
 
-  return (
-    <section className="border-t border-slate-100 bg-slate-50 px-4 py-12">
-      <div className="container mx-auto max-w-screen-xl">
-        <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
-          <div className="border-b border-slate-100 bg-gradient-to-l from-[#3E4095]/5 to-transparent px-6 py-5">
-            <h2 className="font-YekanBakh-ExtraBlack text-xl text-slate-800 sm:text-2xl">
-              نظرات مشتریان
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              تجربه خریداران از این محصول
-            </p>
-          </div>
-
-          <div className="grid gap-8 p-6 lg:grid-cols-12 lg:p-8">
+  const content = (
+          <div className={`grid gap-8 ${embedded ? "" : "p-6 lg:p-8"} lg:grid-cols-12`}>
             {/* Summary sidebar */}
             <div className="lg:col-span-4">
               <div className="rounded-2xl border border-slate-100 bg-slate-50 p-5">
@@ -162,6 +155,30 @@ export default function ProductComment({ comments = [], id, reviews }) {
               )}
             </div>
           </div>
+  );
+
+  if (embedded) {
+    return (
+      <>
+        {content}
+        <WriteComment open={open} setOpen={setOpen} id={id} />
+      </>
+    );
+  }
+
+  return (
+    <section className="border-t border-slate-100 bg-slate-50 px-4 py-12">
+      <div className="container mx-auto max-w-screen-xl">
+        <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+          <div className="border-b border-slate-100 bg-gradient-to-l from-[#3E4095]/5 to-transparent px-6 py-5">
+            <h2 className="font-YekanBakh-ExtraBlack text-xl text-slate-800 sm:text-2xl">
+              نظرات مشتریان
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              تجربه خریداران از این محصول
+            </p>
+          </div>
+          {content}
         </div>
       </div>
 

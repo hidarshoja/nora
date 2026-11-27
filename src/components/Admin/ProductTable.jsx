@@ -265,7 +265,7 @@ export default function ProductTable() {
   const [updateDiscount, setUpdateDiscount] = useState(true);
 
   const queryClient = useQueryClient();
-  const { data: products, isLoading } = useGet(["product"], "/product", {
+  const { data: products, isLoading } = useGet(["admin-products"], "/product/admin", {
     all: true,
   });
   const { data: categories } = useGet(["category"], "/category");
@@ -686,7 +686,6 @@ export default function ProductTable() {
                 "نام محصول",
                 "قیمت اصلی",
                 "قیمت تخفیف‌دار",
-                "قیمت همکاری",
                 "تماس برای قیمت",
                 "دسته‌بندی",
                 "موجودی",
@@ -775,22 +774,6 @@ export default function ProductTable() {
                       )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-4 text-center">
-                      <InlineNumberInput
-                        value={product.cooperation_price ?? ""}
-                        disabled={isRowPending}
-                        placeholder="—"
-                        showFormatted
-                        ariaLabel="ویرایش قیمت همکاری"
-                        onSave={(next) =>
-                          handleInlinePriceSave(
-                            product,
-                            "cooperation_price",
-                            next
-                          )
-                        }
-                      />
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4 text-center">
                       <label className="inline-flex cursor-pointer items-center gap-2">
                         <input
                           type="checkbox"
@@ -861,7 +844,7 @@ export default function ProductTable() {
               })
             ) : (
               <tr>
-                <td colSpan={10} className="px-4 py-16 text-center">
+                <td colSpan={9} className="px-4 py-16 text-center">
                   <p className="font-YekanBakh-ExtraBold text-slate-600">
                     {hasFilters
                       ? "محصولی با این مشخصات یافت نشد"

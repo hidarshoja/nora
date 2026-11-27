@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /cart
+Disallow: /check-out
+Disallow: /user/
+Disallow: /auth/
+
+Sitemap: https://norapart.ir/sitemap.xml

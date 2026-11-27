@@ -46,8 +46,21 @@ function PageSkeleton() {
   );
 }
 
+function stripHtml(text = "") {
+  return String(text)
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function PopularPost({ post }) {
-  const excerpt = post.body?.slice(0, 60) + (post.body?.length > 60 ? "…" : "");
+  const plain = stripHtml(post.body);
+  const excerpt = plain
+    ? plain.length > 60
+      ? `${plain.slice(0, 60)}…`
+      : plain
+    : "";
 
   return (
     <Link
@@ -242,9 +255,16 @@ export default function BlogDetail() {
                     {post.name}
                   </h1>
 
-                  <div className="prose prose-slate mt-6 max-w-none text-sm leading-8 text-slate-700 sm:text-base">
-                    {post.body}
-                  </div>
+                  {stripHtml(post.body) ? (
+                    <div
+                      className="prose prose-slate mt-6 max-w-none text-sm leading-8 text-slate-700 sm:text-base [&_blockquote]:border-r-4 [&_blockquote]:border-[#3E4095]/30 [&_blockquote]:pr-3 [&_blockquote]:text-slate-500 [&_h1]:mb-4 [&_h1]:mt-2 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-slate-800 [&_h2]:mb-3 [&_h2]:mt-2 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-slate-800 [&_h3]:mb-3 [&_h3]:mt-2 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-slate-800 [&_h4]:mb-2 [&_h4]:mt-2 [&_h4]:text-base [&_h4]:font-semibold [&_h4]:text-slate-800 [&_h5]:mb-2 [&_h5]:mt-1.5 [&_h5]:text-sm [&_h5]:font-semibold [&_h5]:text-slate-800 [&_h6]:mb-1.5 [&_h6]:mt-1 [&_h6]:text-xs [&_h6]:font-semibold [&_h6]:text-slate-700 [&_ol]:list-decimal [&_ol]:pr-5 [&_p]:my-3 [&_ul]:list-disc [&_ul]:pr-5"
+                      dangerouslySetInnerHTML={{ __html: post.body }}
+                    />
+                  ) : (
+                    <p className="mt-6 text-sm text-slate-500">
+                      محتوایی برای این مطلب ثبت نشده است.
+                    </p>
+                  )}
                 </div>
               </div>
 

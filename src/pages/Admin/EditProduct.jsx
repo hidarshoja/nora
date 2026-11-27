@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import {
   HiPhoto,
@@ -17,6 +18,9 @@ import useUpdate from "../../hooks/useUpdate";
 import { transformedErrors } from "../../utils";
 import { handleImageChange } from "../../utils/image-lib";
 import PriceInput from "../../components/Admin/PriceInput";
+import RichTextEditor from "../../components/Admin/RichTextEditor";
+import ProductSeoFields from "../../components/Admin/ProductSeoFields";
+import { productSeoPayload } from "../../utils/product-seo-form";
 
 const inputClass =
   "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#3E4095] focus:ring-2 focus:ring-[#3E4095]/20";
@@ -61,13 +65,16 @@ export default function EditProduct() {
   const [price, setPrice] = useState("");
   const [priceWithOff, setPriceWithOff] = useState("");
   const [cooperationPrice, setCooperationPrice] = useState("");
+  const [description, setDescription] = useState("");
 
   const { slug } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const { data: categories } = useGet(["category"], "/category");
   const { data, isLoading: loading } = useGet(
     ["product-single", slug],
-    `/product/show/${slug}`
+    `/product/admin/show/${slug}`
   );
   const product = data?.data?.product;
   const { mutateAsync, isPending: deletingImage } = useDelete(
@@ -95,6 +102,7 @@ export default function EditProduct() {
     setCooperationPrice(
       p.cooperation_price != null ? String(p.cooperation_price) : ""
     );
+    setDescription(p.description ?? "");
   }, [data]);
 
   const handleImageUpload = (e) => {
@@ -153,8 +161,20 @@ export default function EditProduct() {
       return;
     }
 
+    const plainDescription = description
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&nbsp;/g, " ")
+      .trim();
+
+    if (!plainDescription) {
+      handleToast("error", "توضیحات محصول را وارد کنید");
+      return;
+    }
+
     const body = {
       ...formData,
+      ...productSeoPayload(formData),
+      description,
       images: hashedImaged,
       ...selectedProduct,
       suggestion,
@@ -170,13 +190,21 @@ export default function EditProduct() {
     };
 
     try {
-      await mutate({ slug, body });
+      const response = await mutate({ slug, body });
+      await queryClient.invalidateQueries({ predicate: query => ['product', 'product-single', 'admin-products'].includes(query.queryKey[0]) });
+      if (response.data?.slug && response.data.slug !== slug) {
+        const segments = window.location.pathname.split('/');
+        const index = segments.findIndex(segment => decodeURIComponent(segment) === slug);
+        if (index !== -1) { segments[index] = encodeURIComponent(response.data.slug); navigate(segments.join('/'), { replace: true }); }
+      }
       handleToast("success", "محصول با موفقیت ویرایش شد");
       setErrors(null);
       setImages([]);
     } catch (error) {
       if (error.response?.data?.errors) {
         setErrors(transformedErrors(error.response.data.errors));
+      } else {
+        handleToast("error", error.response?.data?.message || "ویرایش محصول انجام نشد");
       }
     }
   };
@@ -411,13 +439,14 @@ export default function EditProduct() {
         </div>
 
         <FormField label="توضیحات" error={errors?.description?.[0]}>
-          <textarea
-            name="description"
-            rows={4}
-            defaultValue={product?.description}
-            className={`${inputClass} resize-none`}
+          <RichTextEditor
+            value={description}
+            onChange={setDescription}
+            placeholder="توضیحات محصول را با امکان فرمت‌بندی بنویسید..."
           />
         </FormField>
+
+        <ProductSeoFields key={product?.id} product={product} errors={errors} newImages={images} />
 
         <div className="mb-6 space-y-3">
         <label className="flex cursor-pointer items-center gap-3">

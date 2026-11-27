@@ -2,12 +2,15 @@ import { useState } from "react";
 import { HiPhoto, HiXMark } from "react-icons/hi2";
 import { handleToast } from "../../utils/message";
 import { getFormData } from "../../utils/form-data";
+import ProductSeoFields from "./ProductSeoFields";
+import { productSeoPayload } from "../../utils/product-seo-form";
 import { transformedErrors } from "../../utils";
 import useGet from "../../hooks/useGet";
 import usePost from "../../hooks/usePost";
 import { handleImageChange } from "../../utils/image-lib";
 import { carManufacturers, iranianCars } from "../../constant/cars-data";
 import PriceInput from "./PriceInput";
+import RichTextEditor from "./RichTextEditor";
 
 const inputClass =
   "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#3E4095] focus:ring-2 focus:ring-[#3E4095]/20";
@@ -44,6 +47,7 @@ export default function AddProduct() {
   const [price, setPrice] = useState("");
   const [priceWithOff, setPriceWithOff] = useState("");
   const [cooperationPrice, setCooperationPrice] = useState("");
+  const [description, setDescription] = useState("");
 
   const { data: categories, isLoading } = useGet(["category"], "/category");
   const { mutateAsync, isPending } = usePost("/product", ["product"]);
@@ -76,8 +80,20 @@ export default function AddProduct() {
 
     try {
       const formData = getFormData(e.target);
+      const plainDescription = description
+        .replace(/<[^>]*>/g, " ")
+        .replace(/&nbsp;/g, " ")
+        .trim();
+
+      if (!plainDescription) {
+        handleToast("error", "توضیحات محصول را وارد کنید");
+        return;
+      }
+
       const body = {
         ...formData,
+        ...productSeoPayload(formData),
+        description,
         images: hashedImaged,
         suggestion,
         call_for_price: callForPrice ? "active" : "inactive",
@@ -117,10 +133,13 @@ export default function AddProduct() {
       setPrice("");
       setPriceWithOff("");
       setCooperationPrice("");
+      setDescription("");
       setErrors(null);
     } catch (error) {
       if (error.response?.data?.errors) {
         setErrors(transformedErrors(error.response.data.errors));
+      } else {
+        handleToast("error", error.response?.data?.message || "ذخیره محصول انجام نشد");
       }
     }
   };
@@ -266,13 +285,14 @@ export default function AddProduct() {
       </div>
 
       <FormField label="توضیحات" error={errors?.description?.[0]}>
-        <textarea
-          name="description"
-          rows={4}
-          className={`${inputClass} resize-none`}
-          placeholder="توضیحات محصول..."
+        <RichTextEditor
+          value={description}
+          onChange={setDescription}
+          placeholder="توضیحات محصول را با امکان فرمت‌بندی بنویسید..."
         />
       </FormField>
+
+      <ProductSeoFields errors={errors} newImages={images} />
 
       <div className="mb-6 space-y-3">
         <label className="flex cursor-pointer items-center gap-3">

@@ -4,6 +4,7 @@ import usePost from "../../hooks/usePost";
 import { handleToast } from "../../utils/message";
 import { getFormData } from "../../utils/form-data";
 import { transformedErrors } from "../../utils";
+import RichTextEditor from "./RichTextEditor";
 
 const BLOG_CATEGORIES = [
   "فرمان",
@@ -33,9 +34,18 @@ function FormField({ label, error, children }) {
   );
 }
 
+function hasRichText(html) {
+  if (!html) return false;
+  return String(html)
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .trim().length > 0;
+}
+
 export default function AddBlog() {
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [body, setBody] = useState("");
   const [error, setError] = useState(null);
   const { mutateAsync, isPending } = usePost("/blog", ["blog"]);
 
@@ -63,15 +73,24 @@ export default function AddBlog() {
       handleToast("error", "لطفاً یک تصویر انتخاب کنید.");
       return;
     }
+    if (!hasRichText(body)) {
+      handleToast("error", "لطفاً متن بلاگ را وارد کنید.");
+      return;
+    }
 
-    const body = { ...getFormData(e.target), image_url: image };
+    const payload = {
+      ...getFormData(e.target),
+      body,
+      image_url: image,
+    };
 
     try {
-      await mutateAsync(body);
+      await mutateAsync(payload);
       handleToast("success", "بلاگ با موفقیت اضافه شد");
       e.target.reset();
       setImage(null);
       setPreview(null);
+      setBody("");
       setError(null);
     } catch (err) {
       setError(transformedErrors(err?.response?.data?.errors));
@@ -132,11 +151,10 @@ export default function AddBlog() {
         </FormField>
 
         <FormField label="متن بلاگ" error={error?.body?.[0]}>
-          <textarea
-            name="body"
-            rows={6}
-            className={`${inputClass} resize-none`}
-            placeholder="محتوای مطلب..."
+          <RichTextEditor
+            value={body}
+            onChange={setBody}
+            placeholder="محتوای مطلب را با امکان فرمت‌بندی بنویسید..."
           />
         </FormField>
       </div>

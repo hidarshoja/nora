@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   HiHome,
   HiChevronLeft,
@@ -10,13 +10,12 @@ import {
   HiChatBubbleLeftRight,
   HiGift,
   HiFaceSmile,
-  HiDocumentText,
 } from "react-icons/hi2";
 import { Helmet } from "react-helmet-async";
 import useGet from "../hooks/useGet";
 import useCart from "../hooks/useCart";
-import DescriptionModel from "../components/DescriptionModel";
-import ProductComment from "../components/ProductComment";
+import ProductInfoTabs from "../components/ProductInfoTabs";
+import { buildProductSeo } from "../utils/product-seo";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -52,11 +51,11 @@ function PageSkeleton() {
 }
 
 export default function ProductDetails() {
-  const [openModal, setOpenModal] = useState(false);
   const [selectedImage, setSelectedImage] = useState("");
 
   const { addToCart } = useCart();
   const { slug } = useParams();
+  const navigate = useNavigate();
   const { data: product, isLoading } = useGet(
     ["product", slug],
     `/product/show/${slug}`
@@ -64,6 +63,10 @@ export default function ProductDetails() {
 
   const item = product?.data?.product;
   const images = item?.images ?? [];
+
+  useEffect(() => {
+    if (item?.slug && item.slug !== slug) navigate(`/shop/${encodeURIComponent(item.slug)}/`, { replace: true });
+  }, [item?.slug, slug, navigate]);
 
   useEffect(() => {
     if (images.length > 0) {
@@ -92,6 +95,8 @@ export default function ProductDetails() {
   }
 
   const inStock = item.amount > 0;
+  const seo = product?.data?.pageSeo || buildProductSeo(item, window.location.origin, API_BASE);
+  const imageUrl = (value) => new URL(value, API_BASE || window.location.origin).href;
   const callForPrice = item.call_for_price === "active";
   const hasDiscount = !callForPrice && Boolean(item.price_with_off);
   const discountPercent = hasDiscount
@@ -101,13 +106,26 @@ export default function ProductDetails() {
   return (
     <>
       <Helmet>
-        <title>{item.name}</title>
+        <title>{seo.title}</title>
+        <meta name="description" content={seo.description} />
+        <meta name="robots" content={seo.robots || "index, follow"} />
+        <link rel="canonical" href={seo.canonical || seo.url} />
+        <meta property="og:type" content="product" />
+        <meta property="og:locale" content="fa_IR" />
+        <meta property="og:site_name" content="نوراپارت" />
+        <meta property="og:title" content={seo.ogTitle || seo.title} />
+        <meta property="og:description" content={seo.ogDescription || seo.description} />
+        <meta property="og:url" content={seo.canonical || seo.url} />
+        {seo.image && <meta property="og:image" content={seo.image} />}
+        {seo.image && <meta property="og:image:alt" content={seo.imageAlt || item.name} />}
+        <meta name="twitter:card" content={seo.image ? "summary_large_image" : "summary"} />
+        <meta name="twitter:title" content={seo.ogTitle || seo.title} />
+        <meta name="twitter:description" content={seo.ogDescription || seo.description} />
+        {seo.image && <meta name="twitter:image" content={seo.image} />}
+        {seo.image && <meta name="twitter:image:alt" content={seo.imageAlt || item.name} />}
+        {seo.structuredData && <script type="application/ld+json">{JSON.stringify(seo.structuredData).replace(/</g, '\\u003c')}</script>}
         <meta name="product_id" content={item.id} />
         <meta name="product_name" content={item.name} />
-        <meta
-          property="og:image"
-          content={`${API_BASE}${images[0]?.image_url}`}
-        />
         <meta
           name="product_price"
           content={item.price_with_off ?? item.price}
@@ -138,8 +156,8 @@ export default function ProductDetails() {
               </li>
               <li className="flex items-center gap-1 text-slate-400">
                 <HiChevronLeft className="size-3.5" />
-                <Link to="/shop" className="transition hover:text-[#3E4095]">
-                  فروشگاه
+                <Link to={item.categories ? `/shop?category=${item.categories.id}` : "/shop"} className="transition hover:text-[#3E4095]">
+                  {item.categories?.name || "فروشگاه"}
                 </Link>
               </li>
               <li className="flex items-center gap-1 text-slate-400">
@@ -158,8 +176,11 @@ export default function ProductDetails() {
                 <div className="mb-4 flex h-72 items-center justify-center overflow-hidden rounded-xl bg-slate-50 sm:h-96">
                   {selectedImage ? (
                     <img
-                      src={`${API_BASE}${selectedImage}`}
-                      alt={item.name}
+                      src={imageUrl(selectedImage)}
+                      alt={images.find(image => image.image_url === selectedImage)?.alt_text || `${item.name} - تصویر ${Math.max(0, images.findIndex(image => image.image_url === selectedImage)) + 1}`}
+                      width={600}
+                      height={600}
+                      fetchPriority="high"
                       className="max-h-full max-w-full object-contain"
                     />
                   ) : (
@@ -181,8 +202,11 @@ export default function ProductDetails() {
                         }`}
                       >
                         <img
-                          src={`${API_BASE}${image.image_url}`}
-                          alt={`تصویر ${index + 1}`}
+                          src={imageUrl(image.image_url)}
+                          alt={image.alt_text || `${item.name} - تصویر ${index + 1}`}
+                          width={80}
+                          height={80}
+                          loading="lazy"
                           className="size-16 object-cover sm:size-20"
                         />
                       </button>
@@ -230,7 +254,8 @@ export default function ProductDetails() {
                   {item.name}
                 </h1>
 
-                <dl className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <h2 className="mt-6 font-bold text-slate-800">مشخصات محصول</h2>
+                <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {item.machine && (
                     <div className="rounded-xl bg-slate-50 px-4 py-3">
                       <dt className="text-xs text-slate-500">نوع خودرو</dt>
@@ -256,17 +281,6 @@ export default function ProductDetails() {
                     </div>
                   )}
                 </dl>
-
-                {item.description && (
-                  <button
-                    type="button"
-                    onClick={() => setOpenModal(true)}
-                    className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-[#3E4095] transition hover:text-[#2d2f6e]"
-                  >
-                    <HiDocumentText className="size-4" />
-                    مشاهده توضیحات محصول
-                  </button>
-                )}
 
                 <div className="mt-6 border-t border-slate-100 pt-6">
                   {callForPrice ? (
@@ -329,20 +343,12 @@ export default function ProductDetails() {
         </div>
       </section>
 
-      <ProductComment
+      <ProductInfoTabs
+        description={item.description}
         comments={item.comments ?? []}
-        id={item.id}
+        productId={item.id}
         reviews={product?.data?.reviews}
       />
-
-      {openModal && (
-        <DescriptionModel
-          description={item.description}
-          productName={item.name}
-          setOpenModal={setOpenModal}
-          openModal={openModal}
-        />
-      )}
     </>
   );
 }

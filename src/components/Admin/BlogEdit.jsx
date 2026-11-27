@@ -5,6 +5,7 @@ import useUpdate from "../../hooks/useUpdate";
 import { handleToast } from "../../utils/message";
 import useGet from "../../hooks/useGet";
 import { getFormData } from "../../utils/form-data";
+import RichTextEditor from "./RichTextEditor";
 
 const BLOG_CATEGORIES = [
   "فرمان",
@@ -22,16 +23,26 @@ const inputClass =
 const selectClass =
   "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-[#3E4095] focus:ring-2 focus:ring-[#3E4095]/20";
 
+function hasRichText(html) {
+  if (!html) return false;
+  return String(html)
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .trim().length > 0;
+}
+
 export default function BlogEdit({ blog, onClose, refetch }) {
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState(null);
   const [category, setCategory] = useState("");
+  const [body, setBody] = useState("");
 
   const { data, isLoading } = useGet(["show-blog", blog], `/blog/show/${blog}`);
   const { mutateAsync, isPending } = useUpdate("/blog", ["blog"]);
 
   useEffect(() => {
     if (data?.data?.category) setCategory(data.data.category);
+    if (data?.data?.body != null) setBody(data.data.body);
   }, [data]);
 
   const handleImageChange = (e) => {
@@ -54,14 +65,20 @@ export default function BlogEdit({ blog, onClose, refetch }) {
 
   const handleEdit = async (e) => {
     e.preventDefault();
-    const body = {
+    if (!hasRichText(body)) {
+      handleToast("error", "لطفاً متن بلاگ را وارد کنید.");
+      return;
+    }
+
+    const payload = {
       ...getFormData(e.target),
+      body,
       image_url: image,
       category,
     };
 
     try {
-      await mutateAsync({ slug: blog, body });
+      await mutateAsync({ slug: blog, body: payload });
       handleToast("success", "بلاگ با موفقیت ویرایش شد");
       refetch();
       onClose();
@@ -80,7 +97,7 @@ export default function BlogEdit({ blog, onClose, refetch }) {
     <Dialog open onClose={onClose} className="relative z-50">
       <div className="fixed inset-0 bg-slate-900/50" aria-hidden="true" />
       <div className="fixed inset-0 flex items-center justify-center p-4">
-        <DialogPanel className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-100 bg-white p-6 shadow-xl">
+        <DialogPanel className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-100 bg-white p-6 shadow-xl">
           <div className="mb-5 flex items-center justify-between">
             <DialogTitle className="font-YekanBakh-ExtraBold text-lg text-slate-800">
               ویرایش بلاگ
@@ -98,6 +115,7 @@ export default function BlogEdit({ blog, onClose, refetch }) {
             <div className="animate-pulse space-y-4">
               <div className="mx-auto size-32 rounded-xl bg-slate-200" />
               <div className="h-10 rounded-xl bg-slate-200" />
+              <div className="h-40 rounded-xl bg-slate-200" />
             </div>
           ) : (
             <form onSubmit={handleEdit} className="space-y-4">
@@ -164,11 +182,10 @@ export default function BlogEdit({ blog, onClose, refetch }) {
                 <label className="mb-1.5 block text-sm font-medium text-slate-700">
                   متن بلاگ
                 </label>
-                <textarea
-                  name="body"
-                  rows={5}
-                  defaultValue={data?.data?.body}
-                  className={`${inputClass} resize-none`}
+                <RichTextEditor
+                  value={body}
+                  onChange={setBody}
+                  placeholder="محتوای مطلب را با امکان فرمت‌بندی بنویسید..."
                 />
               </div>
 
